@@ -29,6 +29,7 @@ import {
   setIds,
 } from "@/src/shared/prisma/connectIds"
 import { UploadSchema } from "@/src/shared/uploads/schemas"
+import { viewerCanDeleteUpload } from "@/src/shared/uploads/viewerCanDeleteUpload"
 import {
   deleteUploadFileAndDbRecord,
   deleteUploadStoredFiles,
@@ -725,11 +726,25 @@ export async function replaceUploadFile(
 }
 
 export async function deleteUpload(headers: Headers, input: z.infer<typeof DeleteUploadSchema>) {
-  const { session } = await endpointAuth.projectRole(headers, input.projectSlug, editorRoles)
+  const { membershipRole, session } = await endpointAuth.projectRole(
+    headers,
+    input.projectSlug,
+    viewerRoles,
+  )
+  const canEdit = membershipRole === null || editorRoles.includes(membershipRole)
   const upload = await db.upload.findFirstOrThrow({
     where: uploadInProjectWhere(input.projectSlug, input.id),
-    select: uploadForDeletionSelect,
+    select: {
+      ...uploadForDeletionSelect,
+      createdById: true,
+      updatedById: true,
+      projectRecords: { select: { id: true } },
+    },
   })
+
+  if (!canEdit && !viewerCanDeleteUpload(upload, Number(session.userId))) {
+    throw new AuthorizationError()
+  }
 
   await deleteUploadFileAndDbRecord(upload)
 

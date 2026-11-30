@@ -28,6 +28,7 @@ import { ExternalShareBadge } from "@/src/components/uploads/ExternalShareBadge"
 import { useProjectUploadModal } from "@/src/components/uploads/ProjectUploadModalHost"
 import { UploadPreviewClickable } from "@/src/components/uploads/UploadPreviewClickable"
 import { UploadVerknuepfungen } from "@/src/components/uploads/UploadVerknuepfungen"
+import { useCanDeleteUpload } from "@/src/components/uploads/useCanDeleteUpload"
 import { isPdf } from "@/src/components/uploads/utils/getFileType"
 import { uploadDownloadUrl, uploadUrl } from "@/src/components/uploads/utils/uploadUrl"
 import { sortRows } from "@/src/shared/tableSort/sortRows"
@@ -234,6 +235,7 @@ const UploadTableRow = ({
   onTagClick?: (tag: string) => void
 }) => {
   const hasLocation = upload.latitude !== null && upload.longitude !== null
+  const canDelete = useCanDeleteUpload(projectSlug, upload)
   const projectUploadModal = useProjectUploadModal()
   const insideModal = useIsInsideModal()
   // When the table is nested in another modal we keep the whole upload flow
@@ -417,17 +419,15 @@ const UploadTableRow = ({
               </Link>
             </IfUserCanEdit>
           )}
-          {(withAction || withDelete) && handleDelete && (
-            <IfUserCanEdit projectSlug={projectSlug}>
-              <DeleteUploadButton
-                projectSlug={projectSlug}
-                uploadId={upload.id}
-                uploadTitle={upload.title}
-                uploadLinks={upload}
-                unlinkHint={Boolean(onRemove)}
-                onDeleted={handleDelete}
-              />
-            </IfUserCanEdit>
+          {(withAction || withDelete) && handleDelete && canDelete && (
+            <DeleteUploadButton
+              projectSlug={projectSlug}
+              uploadId={upload.id}
+              uploadTitle={upload.title}
+              uploadLinks={upload}
+              unlinkHint={Boolean(onRemove)}
+              onDeleted={handleDelete}
+            />
           )}
         </div>
       </td>

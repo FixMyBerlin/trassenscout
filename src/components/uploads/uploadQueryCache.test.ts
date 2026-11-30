@@ -1,12 +1,17 @@
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it } from "vitest"
 import { projectRecordQueryOptions } from "@/src/server/projectRecords/projectRecordsQueryOptions"
+import { uploadQueryOptions } from "@/src/server/uploads/uploadQueryOptions"
 import {
   myUploadsInfiniteQueryOptions,
   uploadsQueryOptions,
 } from "@/src/server/uploads/uploadsQueryOptions"
 import { uploadsWithSubsectionsQueryOptions } from "@/src/server/uploads/uploadsWithSubsectionsQueryOptions"
-import { invalidateAfterUploadChange, markUploadDeletedInCache } from "./uploadQueryCache"
+import {
+  invalidateAfterUploadChange,
+  markUploadDeletedInCache,
+  restoreUploadInCache,
+} from "./uploadQueryCache"
 
 const projectSlug = "demo"
 
@@ -16,6 +21,20 @@ const createQueryClient = () =>
   })
 
 describe("uploadQueryCache", () => {
+  it("brings a document back when its delete failed", async () => {
+    const queryClient = createQueryClient()
+    const uploadKey = uploadQueryOptions({ projectSlug, id: 10 }).queryKey
+    const listKey = uploadsQueryOptions({ projectSlug }).queryKey
+    queryClient.setQueryData(uploadKey, { id: 10 } as never)
+    queryClient.setQueryData(listKey, [{ id: 10 }] as never)
+
+    await markUploadDeletedInCache(queryClient, projectSlug, 10)
+    await restoreUploadInCache(queryClient, projectSlug, 10)
+
+    expect(queryClient.getQueryData(uploadKey)).toBeUndefined()
+    expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true)
+  })
+
   it("invalidates the protocol entry detail and the document list used on that page", async () => {
     const queryClient = createQueryClient()
     const projectRecordKey = projectRecordQueryOptions({ projectSlug, id: 1 }).queryKey

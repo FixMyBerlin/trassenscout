@@ -244,6 +244,7 @@ export const EditUploadForm = ({
                 uploadId={upload.id}
                 uploadTitle={upload.title}
                 uploadLinks={upload}
+                upload={upload}
                 returnPath={returnPath}
                 onDeleted={onDeleted}
               />
