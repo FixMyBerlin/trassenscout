@@ -309,9 +309,9 @@ export const UnifiedFeaturesLayer = ({
         source={sourceId}
         filter={["all", pointFilter, ["!=", ["get", "style"], "DASHED"]]}
         paint={{
-          "circle-radius": 10,
+          "circle-radius": ["case", ["boolean", ["feature-state", "dimmed"], false], 6, 10],
           "circle-color": pointColorExpression,
-          "circle-stroke-width": 3,
+          "circle-stroke-width": ["case", ["boolean", ["feature-state", "dimmed"], false], 2, 3],
           "circle-stroke-color": pointBorderColorExpression,
           "circle-opacity": 0.3,
         }}

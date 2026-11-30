@@ -1,6 +1,6 @@
 import type React from "react"
 import { CSSProperties } from "react"
-import { twJoin } from "tailwind-merge"
+import { twJoin, twMerge } from "tailwind-merge"
 import { mapBubbleClassName, mapBubbleShadowStyle } from "./mapBubbleStyles"
 import type { MapHighlightLevel } from "./mapHighlightState"
 import { useMarkerHighlight } from "./useMarkerHighlight"
@@ -20,6 +20,7 @@ type Props = React.HTMLAttributes<HTMLDivElement> & {
   syncHighlightOnHover?: boolean
   highlighted?: boolean
   highlightVariant?: "outline" | "filled"
+  selected?: boolean
   pillClassName?: string
 }
 
@@ -64,6 +65,7 @@ export const TipMarker = ({
   syncHighlightOnHover = true,
   highlighted,
   highlightVariant = "outline",
+  selected = false,
   pillClassName,
   onMouseEnter: propsOnMouseEnter,
   onMouseLeave: propsOnMouseLeave,
@@ -76,21 +78,23 @@ export const TipMarker = ({
   } = useMarkerHighlight(highlightLevel, slug)
   const isHighlighted = highlighted ?? isContextHighlighted
 
-  const bubbleClasses = twJoin(
-    isHighlighted
+  const bubbleClasses = selected
+    ? "border-blue-700 bg-blue-700"
+    : isHighlighted
       ? highlightVariant === "filled"
         ? "border-yellow-400 bg-yellow-400"
         : "border-yellow-400"
-      : "",
-  )
+      : ""
 
   const tipPathClasses = twJoin(
     "transition-colors",
-    isHighlighted
-      ? highlightVariant === "filled"
-        ? "fill-yellow-400 stroke-yellow-400"
-        : "fill-white stroke-yellow-400"
-      : "fill-white stroke-gray-400",
+    selected
+      ? "fill-blue-700 stroke-blue-700"
+      : isHighlighted
+        ? highlightVariant === "filled"
+          ? "fill-yellow-400 stroke-yellow-400"
+          : "fill-white stroke-yellow-400"
+        : "fill-white stroke-gray-400",
   )
 
   const tipPathCorner = createTipPath({
@@ -131,7 +135,7 @@ export const TipMarker = ({
     >
       <div
         style={divStyles[anchor]}
-        className={twJoin(
+        className={twMerge(
           "absolute transition-colors",
           mapBubbleClassName,
           bubbleClasses,

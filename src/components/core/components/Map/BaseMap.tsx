@@ -56,7 +56,6 @@ export type BaseMapProps = Required<Pick<MapProps, "id" | "initialViewState">> &
       | "onContextMenu"
       | "onMoveStart"
       | "onMoveEnd"
-      | "onZoomEnd"
       | "onLoad"
       | "onIdle"
       | "onRemove"
@@ -92,7 +91,6 @@ export const BaseMap = ({
   onContextMenu,
   onMoveStart,
   onMoveEnd,
-  onZoomEnd,
   onLoad,
   onIdle,
   onRemove,
@@ -308,7 +306,6 @@ export const BaseMap = ({
             onContextMenu={onContextMenu ? handleContextMenuInternal : undefined}
             onMoveStart={handleMoveStartInternal}
             onMoveEnd={onMoveEnd}
-            onZoomEnd={onZoomEnd}
             onLoad={handleLoadInternal}
             onIdle={onIdle}
             onRemove={handleRemoveInternal}

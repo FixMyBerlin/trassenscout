@@ -101,7 +101,7 @@ export const ProjectMap = ({ subsections, classHeight, search }: Props) => {
     }
   }
 
-  const handleZoomEnd: NonNullable<MapProps["onZoomEnd"]> = (event) => {
+  const handleMoveEnd: NonNullable<MapProps["onMoveEnd"]> = (event) => {
     setDotMode(event.viewState.zoom < SUBSECTION_LABEL_MIN_ZOOM)
   }
 
@@ -141,7 +141,7 @@ export const ProjectMap = ({ subsections, classHeight, search }: Props) => {
         staticOverlay={getStaticOverlayForProject(projectSlug)}
         tildaInfraLayer="interactive"
         onLoad={handleLoad}
-        onZoomEnd={handleZoomEnd}
+        onMoveEnd={handleMoveEnd}
         classHeight={classHeight}
       >
         {search ? (

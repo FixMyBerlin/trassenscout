@@ -4,7 +4,8 @@ import { Layer, Source } from "react-map-gl/maplibre"
 import { mapColorTokens } from "@/src/components/core/components/Map/colors/mapColorTokens"
 
 export const SUBSUBSECTION_CLUSTER_SOURCE_ID = "subsubsection-clusters"
-export const SUBSUBSECTION_CLUSTER_MAX_ZOOM = 18
+export const SUBSUBSECTION_CLUSTER_MAX_ZOOM = 16
+export const SUBSUBSECTION_CLUSTER_RADIUS_PX = 64
 const SUBSUBSECTION_CLUSTER_CIRCLE_LAYER_ID = "subsubsection-cluster-circles"
 const SUBSUBSECTION_CLUSTER_COUNT_LAYER_ID = "subsubsection-cluster-counts"
 const SUBSUBSECTION_UNCLUSTERED_LAYER_ID = "subsubsection-unclustered-points"
@@ -58,7 +59,7 @@ export function SubsubsectionClustersLayer({ points }: Props) {
         data={points}
         cluster={true}
         clusterMaxZoom={SUBSUBSECTION_CLUSTER_MAX_ZOOM}
-        clusterRadius={64}
+        clusterRadius={SUBSUBSECTION_CLUSTER_RADIUS_PX}
       />
       <Layer
         id={SUBSUBSECTION_CLUSTER_CIRCLE_LAYER_ID}
