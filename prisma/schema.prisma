@@ -220,6 +220,7 @@ model Project {
   landAcquisitionModuleEnabled       Boolean                           @default(false)
   showLogEntries                     Boolean                           @default(false) // When true, non-admins see this project's log entries ("Änderungen in …") on the "Meine Projekte" dashboard. Admins always see all projects.
   bookmarksEnabled                   Boolean                           @default(false) // When true, members see "Meine Maßnahmen" and the bookmark button for this project. Bookmarks are recorded for every project regardless.
+  showSubsectionInRecordLinks        Boolean                           @default(false) // When true, Maßnahmen in Protokoll-Verknüpfungen show their Planungsabschnitt, e.g. "547010_10 (GLIENICKE-NORDBAHN)".
   evaluationsEnabled                 Boolean                           @default(false)
   externalShareEnabled               Boolean                           @default(false)
   externalShareToken                 String?                           @unique // Rotating it revokes the public /share link.

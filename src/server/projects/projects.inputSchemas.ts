@@ -16,6 +16,7 @@ const projectFeatureFlagKeys = [
   "landAcquisitionModuleEnabled",
   "showLogEntries",
   "bookmarksEnabled",
+  "showSubsectionInRecordLinks",
   "evaluationsEnabled",
   "externalShareEnabled",
 ] as const

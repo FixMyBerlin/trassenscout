@@ -38,8 +38,14 @@ export function projectRecordRelationKey(projectRecord: ProjectRecordRelation) {
   return String(projectRecord.id)
 }
 
-function formatSubsubsectionRelationLinkText(subsubsection: SubsubsectionRelation) {
-  return shortTitle(subsubsection.slug)
+function formatSubsubsectionRelationLinkText(
+  subsubsection: SubsubsectionRelation,
+  options: { withSubsection?: boolean } = {},
+) {
+  const kuerzel = shortTitle(subsubsection.slug)
+  if (!options.withSubsection) return kuerzel
+
+  return `${kuerzel} (${shortTitle(subsubsection.subsection.slug)})`
 }
 
 export function formatSubsubsectionRelationOptionLabel(subsubsection: SubsubsectionRelation) {
@@ -68,11 +74,13 @@ function formatProjectRecordRelationLinkText(
 export function SubsubsectionRelationLink({
   projectSlug,
   subsubsection,
+  withSubsection,
   className,
   children,
 }: RelationLinkProps & {
   projectSlug: string
   subsubsection: SubsubsectionRelation
+  withSubsection?: boolean
 }) {
   return (
     <Link
@@ -84,7 +92,7 @@ export function SubsubsectionRelationLink({
       }}
       className={className}
     >
-      {children ?? formatSubsubsectionRelationLinkText(subsubsection)}
+      {children ?? formatSubsubsectionRelationLinkText(subsubsection, { withSubsection })}
     </Link>
   )
 }

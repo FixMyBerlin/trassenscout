@@ -1132,7 +1132,7 @@ export async function deleteProjectRecordWithUploadsDecision(
 }
 
 const projectRecordListInclude = {
-  project: { select: { landAcquisitionModuleEnabled: true } },
+  project: { select: { landAcquisitionModuleEnabled: true, showSubsectionInRecordLinks: true } },
   tags: true,
   subsubsection: {
     omit: subsubsectionAuditUserIds,

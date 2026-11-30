@@ -177,6 +177,8 @@ export const ProjectRecordsTable = ({
                       ? !!projectRecord.project.landAcquisitionModuleEnabled
                       : false
                     : false
+                const showSubsection =
+                  "project" in projectRecord && projectRecord.project.showSubsectionInRecordLinks
 
                 return (
                   <tr
@@ -228,6 +230,7 @@ export const ProjectRecordsTable = ({
                         <ProjectRecordVerknuepfungen
                           projectSlug={projectSlug}
                           landAcquisitionModuleEnabled={landAcquisitionEnabled}
+                          withSubsection={showSubsection}
                           subsubsection={relationSubsubsection}
                           subsubsections={relationSubsubsections}
                           acquisitionArea={relationAcquisitionArea}

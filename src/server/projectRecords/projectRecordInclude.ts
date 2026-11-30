@@ -11,6 +11,7 @@ export const projectRecordInclude = {
       slug: true,
       aiEnabled: true,
       landAcquisitionModuleEnabled: true,
+      showSubsectionInRecordLinks: true,
       projectLeadId: true,
     },
   },
