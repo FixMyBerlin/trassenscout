@@ -80,6 +80,7 @@ export const ProjectRecordDetailClient = ({ initialProjectRecord, needsReviewEdi
       <UploadTable
         projectSlug={projectSlug}
         withAction={false}
+        withDelete
         withRelations={false}
         uploads={projectRecordUploads}
         // Passing `onDelete` shows the delete action; the refresh itself is done by
