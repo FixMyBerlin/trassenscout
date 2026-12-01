@@ -16,6 +16,7 @@ import { formatFileSize } from "@/src/components/core/utils/formatFileSize"
 import {
   formatAcquisitionAreaRelationOptionLabel,
   formatSubsubsectionRelationOptionLabel,
+  useShowSubsection,
 } from "@/src/components/project-records/ProjectRelationLinks"
 import { getM2MInitialValues } from "@/src/components/project-records/utils/getM2MInitialValues"
 import { TagsFormSection } from "@/src/components/tags/TagsFormSection"
@@ -48,17 +49,20 @@ import { invalidateUploadLists } from "./uploadQueryCache"
 import type { UploadWithRelations } from "./uploadTypes"
 
 type UploadSubsectionFieldsProps = {
+  projectSlug: string
   landAcquisitionModuleEnabled: boolean
   subsubsections: SubsubsectionsList
   acquisitionAreas: AcquisitionAreasList
 }
 
 const UploadSubsectionFields = ({
+  projectSlug,
   acquisitionAreas,
   landAcquisitionModuleEnabled,
   subsubsections,
 }: UploadSubsectionFieldsProps) => {
   const form = useCoreAppFormContext()
+  const withSubsection = useShowSubsection(projectSlug)
 
   const subsubsectionCheckboxItems = [...subsubsections]
     .sort((a, b) => {
@@ -68,7 +72,7 @@ const UploadSubsectionFields = ({
     })
     .map((ss) => ({
       value: String(ss.id),
-      label: formatSubsubsectionRelationOptionLabel(ss),
+      label: formatSubsubsectionRelationOptionLabel(ss, { withSubsection }),
     }))
 
   const acquisitionAreaCheckboxItems = [...acquisitionAreas]
@@ -329,6 +333,7 @@ export const EditUploadForm = ({
               ))}
           </div>
           <UploadSubsectionFields
+            projectSlug={projectSlug}
             acquisitionAreas={acquisitionAreasData}
             landAcquisitionModuleEnabled={upload.project?.landAcquisitionModuleEnabled ?? false}
             subsubsections={subsubsectionsData}

@@ -22,6 +22,7 @@ import {
 import {
   formatAcquisitionAreaRelationOptionLabel,
   formatSubsubsectionRelationOptionLabel,
+  useShowSubsection,
 } from "@/src/components/project-records/ProjectRelationLinks"
 import { TagsFormSection } from "@/src/components/tags/TagsFormSection"
 import { ProjectUploadDropzone } from "@/src/components/uploads/ProjectUploadDropzone"
@@ -106,11 +107,12 @@ export const ProjectRecordFormFields = ({
     acquisitionAreaIds: [acquisitionAreaId, ...NumberArraySchema.parse(acquisitionAreasValue)],
   })
 
+  const withSubsection = useShowSubsection(projectSlug)
   const subsubsectionItems = subsubsections
     .sort((a, b) => a.subsection.slug.localeCompare(b.subsection.slug))
     .map((subsubsection) => ({
       value: String(subsubsection.id),
-      label: formatSubsubsectionRelationOptionLabel(subsubsection),
+      label: formatSubsubsectionRelationOptionLabel(subsubsection, { withSubsection }),
     }))
 
   const acquisitionAreaItems = acquisitionAreas.map((acquisitionArea) => ({

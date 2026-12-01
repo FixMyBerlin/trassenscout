@@ -111,12 +111,12 @@ const projectFeatureColumns: ProjectFeatureColumn[] = [
   },
   {
     key: "showSubsectionInRecordLinks",
-    header: "PA in Proto­kollen",
+    header: "PA bei Maß\u00ADnahmen",
     icon: <LinkIcon className="size-4" aria-hidden />,
     label: (enabled) =>
       enabled
-        ? "Planungsabschnitt bei Maßnahmen in Protokollen ausblenden"
-        : "Planungsabschnitt bei Maßnahmen in Protokollen einblenden",
+        ? "Planungsabschnitt neben dem Kürzel von Maßnahmen ausblenden"
+        : "Planungsabschnitt neben dem Kürzel von Maßnahmen einblenden (Auswahllisten und Verknüpfungen)",
   },
   {
     key: "evaluationsEnabled",

@@ -87,7 +87,6 @@ export const ProjectRecordSummary = ({ projectRecord, uploadsSection }: Props) =
           <ProjectRecordVerknuepfungen
             projectSlug={projectSlug}
             landAcquisitionModuleEnabled={projectRecord.project.landAcquisitionModuleEnabled}
-            withSubsection={projectRecord.project.showSubsectionInRecordLinks}
             subsubsection={projectRecord.subsubsection}
             subsubsections={projectRecord.subsubsections}
             acquisitionArea={projectRecord.acquisitionArea}

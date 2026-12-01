@@ -10,7 +10,6 @@ import {
 type Props = {
   projectSlug: string
   landAcquisitionModuleEnabled?: boolean
-  withSubsection?: boolean
   subsubsection?: SubsubsectionRelation | null
   acquisitionArea?: AcquisitionAreaRelation | null
   subsubsections?: SubsubsectionRelation[]
@@ -23,7 +22,6 @@ type Props = {
 export const ProjectRecordVerknuepfungen = ({
   projectSlug,
   landAcquisitionModuleEnabled,
-  withSubsection,
   subsubsection,
   acquisitionArea,
   subsubsections = [],
@@ -60,7 +58,6 @@ export const ProjectRecordVerknuepfungen = ({
                 <SubsubsectionRelationLink
                   projectSlug={projectSlug}
                   subsubsection={subsubsection}
-                  withSubsection={withSubsection}
                 />
               </span>
             ))}
@@ -89,7 +86,6 @@ export const ProjectRecordVerknuepfungen = ({
               <SubsubsectionRelationLink
                 projectSlug={projectSlug}
                 subsubsection={effectiveSubsubsections[0]!}
-                withSubsection={withSubsection}
               />
             </li>
           ) : (
@@ -98,11 +94,7 @@ export const ProjectRecordVerknuepfungen = ({
               <ul className="mt-0.5 flex list-none flex-wrap gap-x-2 pl-0">
                 {effectiveSubsubsections.map((subsub, index) => (
                   <li key={subsubsectionRelationKey(subsub)} className="inline-flex">
-                    <SubsubsectionRelationLink
-                      projectSlug={projectSlug}
-                      subsubsection={subsub}
-                      withSubsection={withSubsection}
-                    />
+                    <SubsubsectionRelationLink projectSlug={projectSlug} subsubsection={subsub} />
                     {index < effectiveSubsubsections.length - 1 ? <span>,</span> : null}
                   </li>
                 ))}

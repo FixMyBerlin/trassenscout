@@ -33,6 +33,7 @@ const projectSelect = {
   partOf: true,
   projectLeadId: true,
   showLogEntries: true,
+  showSubsectionInRecordLinks: true,
   bookmarksEnabled: true,
   slug: true,
   subTitle: true,
