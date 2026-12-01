@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest"
-import { getNextTildaInfraHover } from "./tildaInfraHover"
+import {
+  getNextTildaInfraHover,
+  getTildaInfraFeatureIds,
+  getTildaInfraHoverChanges,
+} from "./tildaInfraHover"
 
 const leftLane = {
   id: "way/1/cycleway/left",
@@ -31,7 +35,7 @@ const otherLane = {
 describe("getNextTildaInfraHover", () => {
   test("shows the hovered line at the cursor", () => {
     expect(getNextTildaInfraHover(null, [leftLane], { lng: 13.4, lat: 52.5 })).toEqual({
-      featureIds: "way/1/cycleway/left",
+      ids: ["way/1/cycleway/left"],
       longitude: 13.4,
       latitude: 52.5,
       entries: [{ category: "Radfahrstreifen", width: "2 m", surface: "Asphalt" }],
@@ -64,7 +68,7 @@ describe("getNextTildaInfraHover", () => {
   test("moves the card to another line", () => {
     const first = getNextTildaInfraHover(null, [leftLane], { lng: 13.4, lat: 52.5 })
     expect(getNextTildaInfraHover(first, [otherLane], { lng: 13.41, lat: 52.51 })).toMatchObject({
-      featureIds: "way/2",
+      ids: ["way/2"],
       longitude: 13.41,
       latitude: 52.51,
       entries: [{ category: "Fahrradstraße" }],
@@ -74,5 +78,39 @@ describe("getNextTildaInfraHover", () => {
   test("clears the card when no TILDA line is hovered", () => {
     const first = getNextTildaInfraHover(null, [leftLane], { lng: 13.4, lat: 52.5 })
     expect(getNextTildaInfraHover(first, [], { lng: 13.41, lat: 52.51 })).toBeNull()
+  })
+})
+
+describe("getTildaInfraFeatureIds", () => {
+  test("highlights every hovered line once", () => {
+    expect(getTildaInfraFeatureIds([rightLane, leftLane, rightLane])).toEqual([
+      "way/1/cycleway/left",
+      "way/1/cycleway/right",
+    ])
+  })
+})
+
+describe("getTildaInfraHoverChanges", () => {
+  test.each([
+    [
+      "switches on the lines the cursor reaches",
+      [],
+      ["way/1/cycleway/left", "way/1/cycleway/right"],
+      { off: [], on: ["way/1/cycleway/left", "way/1/cycleway/right"] },
+    ],
+    [
+      "switches off only the lines the cursor left",
+      ["way/1/cycleway/left", "way/2"],
+      ["way/2", "way/3"],
+      { off: ["way/1/cycleway/left"], on: ["way/3"] },
+    ],
+    [
+      "switches every line off when the cursor leaves them",
+      ["way/1/cycleway/left", "way/1/cycleway/right"],
+      [],
+      { off: ["way/1/cycleway/left", "way/1/cycleway/right"], on: [] },
+    ],
+  ])("%s", (_name, previous, next, want) => {
+    expect(getTildaInfraHoverChanges(previous, next)).toEqual(want)
   })
 })

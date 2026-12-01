@@ -2,6 +2,8 @@ import { mapColorTokens } from "@/src/components/core/components/Map/colors/mapC
 
 export const TILDA_INFRA_SOURCE_ID = "tilda-infra"
 export const TILDA_INFRA_LAYER_ID = "tilda-infra-bikelanes"
+export const TILDA_INFRA_BAND_LAYER_ID = "tilda-infra-bikelanes-band"
+export const TILDA_INFRA_HOVER_LAYER_ID = "tilda-infra-bikelanes-hover"
 // Invisible wider line, so hovering doesn't need pixel precision
 export const TILDA_INFRA_HIT_LAYER_ID = "tilda-infra-bikelanes-hit"
 export const TILDA_INFRA_ANCHOR_LAYER_ID = "tilda-infra-anchor"
@@ -19,6 +21,16 @@ export const TILDA_INFRA_LINE = {
   width: 2,
   dasharray: [2.5, 1.5],
 }
+
+// Zoomed in, a translucent band under the dashes reads as "a bike lane runs here"
+export const TILDA_INFRA_BAND = {
+  minzoom: 16,
+  width: 10,
+  opacity: 0.4,
+  hoverWidth: 12,
+  hoverOpacity: 0.7,
+}
+export const TILDA_INFRA_HOVER_LINE_WIDTH = 4
 
 // Working names until the PO confirms them
 export const TILDA_INFRA_LABEL = "Radinfrastruktur"

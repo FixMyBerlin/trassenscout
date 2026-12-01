@@ -37,8 +37,17 @@ import { StaticOverlay } from "./staticOverlay/StaticOverlay"
 import type { StaticOverlayConfig } from "./staticOverlay/staticOverlay.types"
 import { splitTildaInfraFeatures } from "./tildaInfra/splitTildaInfraFeatures"
 import { useTildaInfraLayerVisible } from "./tildaInfra/tilda-infra-layer-store"
-import { TILDA_INFRA_HIT_LAYER_ID } from "./tildaInfra/tildaInfra.const"
-import { getNextTildaInfraHover, type TildaInfraHover } from "./tildaInfra/tildaInfraHover"
+import {
+  TILDA_INFRA_HIT_LAYER_ID,
+  TILDA_INFRA_SOURCE_ID,
+  TILDA_INFRA_SOURCE_LAYER,
+} from "./tildaInfra/tildaInfra.const"
+import {
+  getNextTildaInfraHover,
+  getTildaInfraFeatureIds,
+  getTildaInfraHoverChanges,
+  type TildaInfraHover,
+} from "./tildaInfra/tildaInfraHover"
 import { TildaInfraHoverCard } from "./tildaInfra/TildaInfraHoverCard"
 import { TildaInfraLayer } from "./tildaInfra/TildaInfraLayer"
 import { TildaInfraLayerToggle } from "./tildaInfra/TildaInfraLayerToggle"
@@ -168,12 +177,30 @@ export const BaseMap = ({
 
   const highlightHandlers = useMapHighlight(restrictHighlightToLevel, syncMapHighlight)
 
+  const tildaInfraHighlightedIdsRef = useRef<string[]>([])
+
+  // Feature state stays until cleared, so lines the cursor left go off first
+  const syncTildaInfraHighlight = (map: MapLayerMouseEvent["target"], ids: string[]) => {
+    const { off, on } = getTildaInfraHoverChanges(tildaInfraHighlightedIdsRef.current, ids)
+    tildaInfraHighlightedIdsRef.current = ids
+    if (!map.getSource(TILDA_INFRA_SOURCE_ID)) return
+    const setHover = (id: string, hover: boolean) =>
+      map.setFeatureState(
+        { source: TILDA_INFRA_SOURCE_ID, sourceLayer: TILDA_INFRA_SOURCE_LAYER, id },
+        { hover },
+      )
+    off.forEach((id) => setHover(id, false))
+    on.forEach((id) => setHover(id, true))
+  }
+
   const handleMouseMoveInternal = (event: MapLayerMouseEvent) => {
     const { hoveredTildaInfraFeatures, otherFeatures } = splitTildaInfraFeatures(event.features)
     event.features = otherFeatures
     const overCanvas = event.originalEvent.target === event.target.getCanvas()
+    const tildaInfraFeatures = overCanvas ? hoveredTildaInfraFeatures : []
+    syncTildaInfraHighlight(event.target, getTildaInfraFeatureIds(tildaInfraFeatures))
     setTildaInfraHover((previous) =>
-      getNextTildaInfraHover(previous, overCanvas ? hoveredTildaInfraFeatures : [], event.lngLat),
+      getNextTildaInfraHover(previous, tildaInfraFeatures, event.lngLat),
     )
     highlightHandlers.handleMouseMove(event)
     setCursorStyle((event.features?.length ?? 0) > 0 ? "pointer" : "grab")
@@ -184,6 +211,7 @@ export const BaseMap = ({
     event.features = splitTildaInfraFeatures(event.features).otherFeatures
     highlightHandlers.handleMouseLeave(event)
     setCursorStyle("grab")
+    syncTildaInfraHighlight(event.target, [])
     setTildaInfraHover(null)
     onMouseLeave?.(event)
   }
@@ -191,6 +219,7 @@ export const BaseMap = ({
   const handleMouseOutInternal = (event: MapLayerMouseEvent) => {
     highlightHandlers.handleMouseLeave(event)
     setCursorStyle("grab")
+    syncTildaInfraHighlight(event.target, [])
     setTildaInfraHover(null)
   }
 
@@ -200,6 +229,7 @@ export const BaseMap = ({
   }
 
   const handleMoveStartInternal: NonNullable<MapProps["onMoveStart"]> = (event) => {
+    syncTildaInfraHighlight(event.target, [])
     setTildaInfraHover(null)
     onMoveStart?.(event)
   }
