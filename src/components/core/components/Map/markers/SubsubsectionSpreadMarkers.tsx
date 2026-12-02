@@ -50,7 +50,7 @@ const SpreadLeaf = ({
   const color =
     isSelected || isHighlighted
       ? subsubsectionColors.point.selected
-      : subsubsection.SubsubsectionStatus?.style === "GREEN"
+      : subsubsection.subsubsectionStatus?.style === "GREEN"
         ? subsubsectionColors.point.green
         : subsubsectionColors.point.default
   // Same size as the canvas circles: radius 10 + stroke 3, or 6 + 2 when dimmed.

@@ -4,7 +4,7 @@ import type { SortValues } from "@/src/shared/tableSort/sortRows"
 export type SubsectionSortRow = {
   slug: string
   operator: { title: string } | null
-  SubsectionStatus: { title: string } | null
+  subsectionStatus: { title: string } | null
   subsubsectionCount: number
   estimatedCompletionDateString: string | null
 }
@@ -17,7 +17,7 @@ const yearMonthDate = (value: string | null) => {
 export const subsectionSortValues: SortValues<SubsectionSortRow, SubsectionTableSortColumn> = {
   slug: (row) => row.slug,
   operator: (row) => row.operator?.title ?? null,
-  status: (row) => row.SubsectionStatus?.title ?? null,
+  status: (row) => row.subsectionStatus?.title ?? null,
   subsubsectionCount: (row) => row.subsubsectionCount,
   estimatedCompletion: (row) => yearMonthDate(row.estimatedCompletionDateString),
 }

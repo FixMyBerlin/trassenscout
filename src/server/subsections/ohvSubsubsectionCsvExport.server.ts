@@ -17,7 +17,7 @@ import {
 
 const exportInclude = {
   subsection: { select: { slug: true } },
-  SubsubsectionInfrastructureTypes: { select: { title: true } },
+  subsubsectionInfrastructureTypes: { select: { title: true } },
 } satisfies Prisma.SubsubsectionInclude
 
 type ExportRow = Prisma.SubsubsectionGetPayload<{
@@ -53,7 +53,7 @@ function toCsvString(rows: ExportRow[]) {
     vorgangsId: s.slug,
     titel: s.subTitle?.trim() ?? "",
     kommune: communeName(s.subsection.slug),
-    foerdergegenstaende: s.SubsubsectionInfrastructureTypes.map((type) => type.title).join("; "),
+    foerdergegenstaende: s.subsubsectionInfrastructureTypes.map((type) => type.title).join("; "),
     gesamtkosten: formatAmount(sumCostStructure(s)),
     zuwendungsfaehigeKosten: formatAmount(calculateEligibleGrantCosts(s)),
     zuwendungLandkreis: formatAmount(s.grantAmount),

@@ -19,7 +19,7 @@ import { polygonToGeoJSON } from "./polygonToGeoJSON"
 export type SubsubsectionForFeatures = {
   slug: string
   subsection: { slug: string }
-  SubsubsectionStatus?: { style: string } | null
+  subsubsectionStatus?: { style: string } | null
 } & (
   | { type: "LINE"; geometry: LineString | MultiLineString }
   | { type: "POINT"; geometry: Point | MultiPoint }
@@ -70,7 +70,7 @@ export const getSubsubsectionFeatures = ({ subsubsections, selectedSubsubsection
   const polygonFeatures: Feature<Polygon, PolygonProperties>[] = []
 
   for (const subsubsection of subsubsections) {
-    const isGreen = subsubsection.SubsubsectionStatus?.style === "GREEN"
+    const isGreen = subsubsection.subsubsectionStatus?.style === "GREEN"
     const isCurrent = subsubsection.slug === selectedSubsubsectionSlug
     switch (subsubsection.type) {
       case "LINE": {

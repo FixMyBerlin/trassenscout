@@ -277,7 +277,7 @@ export async function resolveSubsubsectionCreate({
         slugs: patch.subsubsectionInfrastructureTypeSlugs,
         missing: "error",
       })
-      prismaData.SubsubsectionInfrastructureTypes = { connect: ids.map((id) => ({ id })) }
+      prismaData.subsubsectionInfrastructureTypes = { connect: ids.map((id) => ({ id })) }
       pushSet(
         changes,
         fieldLabel,

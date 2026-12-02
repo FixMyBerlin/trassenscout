@@ -92,9 +92,9 @@ export const SubsubsectionDetailsContent = ({ subsubsection, className, header }
   const locationLabel = subsubsection.location
     ? subsubsectionLocationLabelMap[subsubsection.location]
     : null
-  const infrastructureTypeTitles = subsubsection.SubsubsectionInfrastructureTypes.map(
-    (type) => type.title,
-  ).filter(Boolean)
+  const infrastructureTypeTitles = subsubsection.subsubsectionInfrastructureTypes
+    .map((type) => type.title)
+    .filter(Boolean)
   const hasLength = subsubsection.lengthM != null
   const hasWidth = subsubsection.width != null
   const hasCostEstimate = subsubsection.costEstimate != null
@@ -153,7 +153,7 @@ export const SubsubsectionDetailsContent = ({ subsubsection, className, header }
   const hasGeneralInfoRows = Boolean(
     withoutGeometry ||
     title ||
-    subsubsection.SubsubsectionTask?.title ||
+    subsubsection.subsubsectionTask?.title ||
     locationLabel ||
     hasLength ||
     hasWidth ||
@@ -161,8 +161,8 @@ export const SubsubsectionDetailsContent = ({ subsubsection, className, header }
     isExistingInfra ||
     infrastructureTypeTitles.length > 0 ||
     subsubsection.qualityLevel?.title ||
-    subsubsection.SubsubsectionInfra?.title ||
-    subsubsection.SubsubsectionStatus?.title ||
+    subsubsection.subsubsectionInfra?.title ||
+    subsubsection.subsubsectionStatus?.title ||
     subsubsection.estimatedConstructionDateString ||
     subsubsection.manager ||
     extraFieldRows.length > 0 ||
@@ -241,13 +241,13 @@ export const SubsubsectionDetailsContent = ({ subsubsection, className, header }
                       </td>
                     </tr>
                   )}
-                  {subsubsection.SubsubsectionTask?.title && (
+                  {subsubsection.subsubsectionTask?.title && (
                     <tr className={tableRowClassName}>
                       <th className="py-4 pr-3 pl-4 text-left text-sm font-normal text-gray-700">
                         Maßnahmentyp
                       </th>
                       <td className="px-4 py-4 text-sm wrap-break-word text-gray-400">
-                        {subsubsection.SubsubsectionTask.title}
+                        {subsubsection.subsubsectionTask.title}
                       </td>
                     </tr>
                   )}
@@ -338,23 +338,23 @@ export const SubsubsectionDetailsContent = ({ subsubsection, className, header }
                       </td>
                     </tr>
                   )}
-                  {subsubsection.SubsubsectionInfra?.title && (
+                  {subsubsection.subsubsectionInfra?.title && (
                     <tr className={tableRowClassName}>
                       <th className="py-4 pr-3 pl-4 text-left text-sm font-normal text-gray-700">
                         Führungsform
                       </th>
                       <td className="px-4 py-4 text-sm wrap-break-word text-gray-400">
-                        {subsubsection.SubsubsectionInfra.title}
+                        {subsubsection.subsubsectionInfra.title}
                       </td>
                     </tr>
                   )}
-                  {subsubsection.SubsubsectionStatus?.title && (
+                  {subsubsection.subsubsectionStatus?.title && (
                     <tr className={tableRowClassName}>
                       <th className="py-4 pr-3 pl-4 text-left text-sm font-normal text-gray-700">
                         Phase
                       </th>
                       <td className="px-4 py-4 text-sm wrap-break-word text-gray-400">
-                        {subsubsection.SubsubsectionStatus.title}
+                        {subsubsection.subsubsectionStatus.title}
                       </td>
                     </tr>
                   )}

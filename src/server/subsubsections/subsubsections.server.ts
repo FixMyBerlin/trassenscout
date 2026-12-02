@@ -42,10 +42,10 @@ const subsubsectionListInclude = {
   manager: { select: { id: true, firstName: true, lastName: true } },
   subsection: { select: { id: true, slug: true } },
   qualityLevel: { select: { title: true, slug: true, url: true } },
-  SubsubsectionTask: { select: { title: true } },
-  SubsubsectionInfrastructureTypes: { select: { id: true, title: true, slug: true } },
-  SubsubsectionStatus: { select: { title: true, slug: true, style: true } },
-  SubsubsectionInfra: { select: { title: true, slug: true } },
+  subsubsectionTask: { select: { title: true } },
+  subsubsectionInfrastructureTypes: { select: { id: true, title: true, slug: true } },
+  subsubsectionStatus: { select: { title: true, slug: true, style: true } },
+  subsubsectionInfra: { select: { title: true, slug: true } },
   specialFeatures: { select: { id: true, title: true } },
 } as const
 
@@ -192,7 +192,7 @@ function subsubsectionData(input: SubsubsectionInput, extraFields: Prisma.InputJ
     ...geometryData(data),
     extraFields,
     specialFeatures: connectIds(idsFromFormValue(specialFeatures)),
-    SubsubsectionInfrastructureTypes: connectIds(
+    subsubsectionInfrastructureTypes: connectIds(
       idsFromFormValue(subsubsectionInfrastructureTypeIds),
     ),
   }
@@ -211,7 +211,7 @@ function subsubsectionUpdateData(input: SubsubsectionInput, extraFields: Prisma.
     ...geometryData(data),
     extraFields,
     specialFeatures: setIds(idsFromFormValue(specialFeatures)),
-    SubsubsectionInfrastructureTypes: setIds(idsFromFormValue(subsubsectionInfrastructureTypeIds)),
+    subsubsectionInfrastructureTypes: setIds(idsFromFormValue(subsubsectionInfrastructureTypeIds)),
   }
 }
 
@@ -529,7 +529,7 @@ export async function updateSubsubsection(
     include: {
       subsection: { select: { slug: true } },
       specialFeatures: { select: { id: true } },
-      SubsubsectionInfrastructureTypes: { select: { id: true } },
+      subsubsectionInfrastructureTypes: { select: { id: true } },
       manager: subsubsectionListInclude.manager,
     },
   })

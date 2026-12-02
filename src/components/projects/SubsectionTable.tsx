@@ -127,7 +127,7 @@ export const SubsectionTable = ({
                       <LegendIcon
                         iconId={getIconIdForSubsection(
                           subsection.type,
-                          subsection.SubsectionStatus?.style,
+                          subsection.subsectionStatus?.style,
                         )}
                       />
                     </Tooltip>
@@ -151,7 +151,7 @@ export const SubsectionTable = ({
                     interactive && "group-hover:bg-gray-50",
                   )}
                 >
-                  {subsection.SubsectionStatus?.title || "–"}
+                  {subsection.subsectionStatus?.title || "–"}
                 </td>
                 <td
                   className={twJoin(

@@ -63,7 +63,7 @@ export async function resolveSubsectionUpdate({
       estimatedCompletionDateString: true,
       operator: { select: { slug: true } },
       networkHierarchy: { select: { slug: true } },
-      SubsectionStatus: { select: { slug: true } },
+      subsectionStatus: { select: { slug: true } },
     },
   })
 
@@ -175,11 +175,11 @@ export async function resolveSubsectionUpdate({
             changes,
             fieldLabel,
             "subsectionStatusSlug",
-            subsection.SubsectionStatus?.slug ?? null,
+            subsection.subsectionStatus?.slug ?? null,
             patch.subsectionStatusSlug,
           )
         ) {
-          prismaData.SubsectionStatus = { connect: { id: resolved.subsectionStatusId } }
+          prismaData.subsectionStatus = { connect: { id: resolved.subsectionStatusId } }
         }
       }
     } catch (error) {

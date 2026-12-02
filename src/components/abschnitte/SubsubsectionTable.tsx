@@ -158,7 +158,7 @@ export const SubsubsectionTable = ({
               {row.type ? (
                 <Tooltip content={GEOMETRY_TYPE_TOOLTIPS[row.type]}>
                   <LegendIcon
-                    iconId={getIconIdForSubsubsection(row.type, row.SubsubsectionStatus?.style)}
+                    iconId={getIconIdForSubsubsection(row.type, row.subsubsectionStatus?.style)}
                   />
                 </Tooltip>
               ) : (

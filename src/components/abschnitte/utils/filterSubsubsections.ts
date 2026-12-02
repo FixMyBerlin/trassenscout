@@ -3,7 +3,7 @@ import type { SubsubsectionWithPosition } from "@/src/server/subsubsections/type
 
 type SearchableSubsubsection = Pick<
   SubsubsectionWithPosition,
-  "slug" | "subTitle" | "description" | "SubsubsectionTask"
+  "slug" | "subTitle" | "description" | "subsubsectionTask"
 >
 
 export function filterSubsubsections<T extends SearchableSubsubsection>(
@@ -17,7 +17,7 @@ export function filterSubsubsections<T extends SearchableSubsubsection>(
     [
       subsubsection.slug,
       subsubsection.subTitle,
-      subsubsection.SubsubsectionTask?.title,
+      subsubsection.subsubsectionTask?.title,
       subsubsection.description,
     ].some((value) => value?.toLowerCase().includes(cleanedSearchterm)),
   )
@@ -59,7 +59,7 @@ export function hiddenMatchSnippet(subsubsection: SearchableSubsubsection, searc
   const matches = (value: string | null | undefined) =>
     value?.toLowerCase().includes(cleanedSearchterm)
 
-  const taskTitle = subsubsection.SubsubsectionTask?.title
+  const taskTitle = subsubsection.subsubsectionTask?.title
   if (matches(subsubsection.slug) || matches(subsubsection.subTitle)) return null
   if (taskTitle && matches(taskTitle)) return { label: "Maßnahmentyp", text: taskTitle }
   if (subsubsection.description && matches(subsubsection.description)) {

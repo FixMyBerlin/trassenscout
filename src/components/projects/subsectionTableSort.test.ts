@@ -5,7 +5,7 @@ import { type SubsectionSortRow, subsectionSortValues } from "./subsectionTableS
 const row = (slug: string, values: Partial<SubsectionSortRow> = {}): SubsectionSortRow => ({
   slug,
   operator: null,
-  SubsectionStatus: null,
+  subsectionStatus: null,
   subsubsectionCount: 0,
   estimatedCompletionDateString: null,
   ...values,

@@ -103,11 +103,11 @@ function mockMeasure(overrides: Record<string, unknown> = {}) {
     subsubsectionInfraId: null,
     extraFields: {},
     specialFeatures: [],
-    SubsubsectionInfrastructureTypes: [],
+    subsubsectionInfrastructureTypes: [],
     qualityLevel: null,
-    SubsubsectionStatus: null,
-    SubsubsectionTask: null,
-    SubsubsectionInfra: null,
+    subsubsectionStatus: null,
+    subsubsectionTask: null,
+    subsubsectionInfra: null,
     subsection: { slug: "pa8" },
     _count: { projectRecords: 0, uploads: 0, acquisitionAreas: 0 },
     ...overrides,
@@ -262,7 +262,7 @@ describe("MCP direct write", () => {
       estimatedCompletionDateString: null,
       operator: null,
       networkHierarchy: null,
-      SubsectionStatus: null,
+      subsectionStatus: null,
     }
     mockDb.subsection.findFirst.mockResolvedValue(pa)
     mockDb.subsection.findFirstOrThrow.mockResolvedValue(pa)
@@ -404,7 +404,7 @@ describe("MCP direct write", () => {
       estimatedCompletionDateString: null,
       operator: null,
       networkHierarchy: null,
-      SubsectionStatus: null,
+      subsectionStatus: null,
     }
     mockDb.project.findUnique.mockResolvedValue(directProject)
     mockDb.subsection.findFirst.mockResolvedValue(pa)
