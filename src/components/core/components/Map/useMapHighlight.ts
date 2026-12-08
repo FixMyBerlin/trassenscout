@@ -57,11 +57,15 @@ export function useMapHighlight(
     applyMapHighlight(map, next)
   }
 
+  // Events bubbling up from HTML markers (labels) are theirs; only the canvas drives the map highlight.
+  const isFromCanvas = (event: MapLayerMouseEvent) =>
+    event.originalEvent.target === event.target.getCanvas()
+
   const handleMouseMove = (event: MapLayerMouseEvent) => {
     const map = event.target
     const features = (event.features ?? []) as MapHighlightFeature[]
 
-    if (!map) return
+    if (!map || !isFromCanvas(event)) return
 
     const feature = features[0]
     const hasValidFeature = features.length > 0 && feature?.properties.featureId && feature?.source
@@ -80,7 +84,7 @@ export function useMapHighlight(
 
   const handleMouseLeave = (event: MapLayerMouseEvent) => {
     const map = event.target
-    if (!map) return
+    if (!map || !isFromCanvas(event)) return
     applyHighlight(map, CLEAR_MAP_HIGHLIGHT)
   }
 

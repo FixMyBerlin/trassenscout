@@ -11,13 +11,13 @@ export type SubsectionForFeatures =
       slug: string
       type: typeof GeometryTypeEnum.LINE
       geometry: GeometryByGeometryType<"LINE">
-      SubsectionStatus?: { style: "REGULAR" | "DASHED" } | null
+      subsectionStatus?: { style: "REGULAR" | "DASHED" } | null
     }
   | {
       slug: string
       type: typeof GeometryTypeEnum.POLYGON
       geometry: GeometryByGeometryType<"POLYGON">
-      SubsectionStatus?: { style: "REGULAR" | "DASHED" } | null
+      subsectionStatus?: { style: "REGULAR" | "DASHED" } | null
     }
 
 type Props =
@@ -74,7 +74,7 @@ export const getSubsectionFeatures = (props: Props) => {
   const polygonFeatures: Feature<Polygon, PolygonProperties>[] = []
 
   for (const subsection of subsections) {
-    const isDashed = subsection.SubsectionStatus?.style === "DASHED"
+    const isDashed = subsection.subsectionStatus?.style === "DASHED"
     const isCurrent = isCurrentSubsection(props, subsection.slug)
     switch (subsection.type) {
       case "LINE": {

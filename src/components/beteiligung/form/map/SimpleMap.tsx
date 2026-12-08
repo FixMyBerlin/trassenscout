@@ -119,9 +119,6 @@ export const SurveySimpleMap = ({ config, description, mapData }: Props) => {
   const handleMapMove = (event: MapLibreEvent) => {
     checkPinInView(event.target)
   }
-  const handleMapZoom = (event: MapLibreEvent) => {
-    checkPinInView(event.target)
-  }
 
   // Remount when Strecke changes so initialViewState fits the new geometry (no fitBounds effect).
   const boundsViewState = { ...mapBounds, fitBoundsOptions: { padding: 100 } }
@@ -137,7 +134,6 @@ export const SurveySimpleMap = ({ config, description, mapData }: Props) => {
           key={geometryKey || "bounds"}
           id="mainMap"
           onMove={handleMapMove}
-          onZoom={handleMapZoom}
           onClick={handleMapClick}
           onLoad={(event) => {
             notifyPlaywrightMapLoaded()

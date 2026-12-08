@@ -3,9 +3,11 @@ import { twJoin } from "tailwind-merge"
 import { Link } from "@/src/components/core/components/links/Link"
 import { linkStyles } from "@/src/components/core/components/links/styles"
 import { useIsInsideModal } from "@/src/components/core/components/Modal"
+import { SortableTableHeader } from "@/src/components/core/components/Table/SortableTableHeader"
 import {
   tableBodyClassName,
   tableCellClassName,
+  tableColumnTiers,
   tableFixedClassName,
   tableHeadCellClassName,
   tableHeadCellRightClassName,
@@ -26,29 +28,37 @@ import { ExternalShareBadge } from "@/src/components/uploads/ExternalShareBadge"
 import { useProjectUploadModal } from "@/src/components/uploads/ProjectUploadModalHost"
 import { UploadPreviewClickable } from "@/src/components/uploads/UploadPreviewClickable"
 import { UploadVerknuepfungen } from "@/src/components/uploads/UploadVerknuepfungen"
+import { useCanDeleteUpload } from "@/src/components/uploads/useCanDeleteUpload"
 import { isPdf } from "@/src/components/uploads/utils/getFileType"
 import { uploadDownloadUrl, uploadUrl } from "@/src/components/uploads/utils/uploadUrl"
+import { sortRows } from "@/src/shared/tableSort/sortRows"
+import type { TableSort } from "@/src/shared/tableSort/tableSort"
+import {
+  UPLOAD_TABLE_DEFAULT_SORT,
+  type UploadTableSortColumn,
+} from "@/src/shared/uploads/searchSchemas"
 import { getFilenameFromS3 } from "@/src/shared/uploads/url"
+import { uploadSortValues } from "./uploadTableSort"
 import type { UploadEditLink, UploadTableUpload } from "./uploadTypes"
 
 /**
  * Column width classes for `table-fixed` layout. Adjust percentages here only.
- * Narrow containers show icon, title, and source (when enabled); `@xl` reveals the rest.
+ * Narrow containers show icon, title, upload date and source (when enabled); tiers add the rest.
  */
 const uploadTableColWidths = {
   icon: "w-[14%] @xl:w-[5%]",
   title: {
-    default: "min-w-0 w-[86%] @xl:w-[24%]",
-    withSource: "min-w-0 w-[54%] @xl:w-[24%]",
-    withProject: "min-w-0 w-[86%] @xl:w-[14%]",
+    default: "min-w-0 w-[50%] @xl:w-[24%]",
+    withSource: "min-w-0 w-[34%] @xl:w-[24%]",
+    withProject: "min-w-0 w-[50%] @xl:w-[14%]",
   },
-  project: "hidden @xl:table-column @xl:w-[10%]",
-  location: "hidden @xl:table-column @xl:w-[4%]",
-  uploaded: "hidden @xl:table-column @xl:w-[16%]",
-  tags: "hidden @xl:table-column @xl:w-[18%]",
+  project: `${tableColumnTiers.from768.col} @xl:w-[10%]`,
+  location: `${tableColumnTiers.from1024.col} @xl:w-[4%]`,
+  uploaded: "w-[36%] @xl:w-[16%]",
+  tags: `${tableColumnTiers.from768.col} @xl:w-[18%]`,
   source: "w-[16%] @xl:w-[8%]",
-  relations: "hidden @xl:table-column @xl:w-[18%]",
-  actions: "hidden @xl:table-column @xl:w-[14%]",
+  relations: `${tableColumnTiers.from1024.col} @xl:w-[18%]`,
+  actions: `${tableColumnTiers.from576.col} @xl:w-[14%]`,
 } as const
 
 type Props = Prettify<{
@@ -60,6 +70,9 @@ type Props = Prettify<{
   withRelations: boolean
   withSource?: boolean
   withTags?: boolean
+  // Without `sort`, rows keep the given order
+  sort?: TableSort<UploadTableSortColumn>
+  onSortClick?: (column: UploadTableSortColumn) => void
   onDelete?: (uploadId: number) => Promise<void>
   onRemove?: (uploadId: number) => void
   onTagClick?: (tag: string) => void
@@ -73,11 +86,16 @@ export const UploadTable = ({
   withRelations,
   withSource = false,
   withTags = true,
+  sort,
+  onSortClick,
   onDelete,
   onRemove,
   onTagClick,
 }: Props) => {
   const showProject = projectSlug === undefined
+  const sortedUploads = sort
+    ? sortRows(uploads, uploadSortValues, sort, UPLOAD_TABLE_DEFAULT_SORT)
+    : uploads
 
   if (!uploads.length) {
     return <ZeroCase small visible={uploads.length} name="Dokumente" verb="hochgeladen" />
@@ -112,27 +130,30 @@ export const UploadTable = ({
                 <th scope="col" className={twJoin(tableHeadCellClassName, "sr-only")}>
                   Vorschau
                 </th>
-                <th scope="col" className={tableHeadCellClassName}>
+                <SortableTableHeader column="title" sort={sort} onSortClick={onSortClick}>
                   Titel
-                </th>
+                </SortableTableHeader>
                 {showProject && (
                   <th
                     scope="col"
-                    className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}
+                    className={twJoin(tableHeadCellClassName, tableColumnTiers.from768.cell)}
                   >
                     Projekt
                   </th>
                 )}
-                <th scope="col" className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}>
+                <th
+                  scope="col"
+                  className={twJoin(tableHeadCellClassName, tableColumnTiers.from1024.cell)}
+                >
                   <span className="sr-only">Standort</span>
                 </th>
-                <th scope="col" className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}>
+                <SortableTableHeader column="createdAt" sort={sort} onSortClick={onSortClick}>
                   Hochgeladen
-                </th>
+                </SortableTableHeader>
                 {withTags && (
                   <th
                     scope="col"
-                    className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}
+                    className={twJoin(tableHeadCellClassName, tableColumnTiers.from768.cell)}
                   >
                     Tags
                   </th>
@@ -145,21 +166,21 @@ export const UploadTable = ({
                 {withRelations && (
                   <th
                     scope="col"
-                    className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}
+                    className={twJoin(tableHeadCellClassName, tableColumnTiers.from1024.cell)}
                   >
                     Verknüpfungen
                   </th>
                 )}
                 <th
                   scope="col"
-                  className={twJoin(tableHeadCellRightClassName, "hidden @xl:table-cell")}
+                  className={twJoin(tableHeadCellRightClassName, tableColumnTiers.from576.cell)}
                 >
                   <span className="sr-only">Aktionen</span>
                 </th>
               </tr>
             </thead>
             <tbody className={tableBodyClassName}>
-              {uploads.map((upload) => {
+              {sortedUploads.map((upload) => {
                 const rowProjectSlug = projectSlug ?? upload.project?.slug
                 if (!rowProjectSlug) return null
 
@@ -214,6 +235,7 @@ const UploadTableRow = ({
   onTagClick?: (tag: string) => void
 }) => {
   const hasLocation = upload.latitude !== null && upload.longitude !== null
+  const canDelete = useCanDeleteUpload(projectSlug, upload)
   const projectUploadModal = useProjectUploadModal()
   const insideModal = useIsInsideModal()
   // When the table is nested in another modal we keep the whole upload flow
@@ -272,13 +294,13 @@ const UploadTableRow = ({
         <ExternalShareBadge upload={upload} className="mt-0.5 block" />
       </td>
       {showProject && (
-        <td className={twJoin("hidden align-top @xl:table-cell", tableCellClassName)}>
+        <td className={twJoin("align-top", tableColumnTiers.from768.cell, tableCellClassName)}>
           <Link to="/$projectSlug/uploads" params={{ projectSlug }} className="break-all">
             {shortTitle(projectSlug)}
           </Link>
         </td>
       )}
-      <td className={twJoin("hidden align-top @xl:table-cell", tableCellClassName)}>
+      <td className={twJoin("align-top", tableColumnTiers.from1024.cell, tableCellClassName)}>
         {hasLocation && (
           <div className="flex items-center justify-center">
             <Tooltip content="Ist Geolokalisiert">
@@ -287,18 +309,27 @@ const UploadTableRow = ({
           </div>
         )}
       </td>
-      <td className={twJoin("hidden align-top text-gray-500 @xl:table-cell", tableCellClassName)}>
+      <td className={twJoin("align-top text-gray-500", tableCellClassName)}>
         <div className="whitespace-nowrap">
           {formatBerlinTime(upload.createdAt, "dd.MM.yyyy, HH:mm")}
         </div>
         {upload.createdBy && (
-          <span className="inline-block max-w-[150px] truncate" title={authorLabel || undefined}>
+          <span
+            className="inline-block max-w-28 truncate @xl:max-w-[150px]"
+            title={authorLabel || undefined}
+          >
             {authorLabel}
           </span>
         )}
       </td>
       {withTags && (
-        <td className={twJoin("hidden align-top text-gray-500 @xl:table-cell", tableCellClassName)}>
+        <td
+          className={twJoin(
+            "align-top text-gray-500",
+            tableColumnTiers.from768.cell,
+            tableCellClassName,
+          )}
+        >
           <ProjectRecordTagsList
             tags={"tags" in upload ? upload.tags : []}
             isInteractive={Boolean(onTagClick)}
@@ -312,7 +343,13 @@ const UploadTableRow = ({
         </td>
       )}
       {withRelations && (
-        <td className={twJoin("hidden align-top text-gray-500 @xl:table-cell", tableCellClassName)}>
+        <td
+          className={twJoin(
+            "align-top text-gray-500",
+            tableColumnTiers.from1024.cell,
+            tableCellClassName,
+          )}
+        >
           <UploadVerknuepfungen
             projectSlug={projectSlug}
             landAcquisitionModuleEnabled={upload.project?.landAcquisitionModuleEnabled ?? false}
@@ -326,7 +363,8 @@ const UploadTableRow = ({
       )}
       <td
         className={twJoin(
-          "hidden align-top text-sm font-medium whitespace-nowrap @xl:table-cell",
+          "align-top text-sm font-medium whitespace-nowrap",
+          tableColumnTiers.from576.cell,
           tableCellClassName,
         )}
       >
@@ -381,17 +419,15 @@ const UploadTableRow = ({
               </Link>
             </IfUserCanEdit>
           )}
-          {(withAction || withDelete) && handleDelete && (
-            <IfUserCanEdit projectSlug={projectSlug}>
-              <DeleteUploadButton
-                projectSlug={projectSlug}
-                uploadId={upload.id}
-                uploadTitle={upload.title}
-                uploadLinks={upload}
-                unlinkHint={Boolean(onRemove)}
-                onDeleted={handleDelete}
-              />
-            </IfUserCanEdit>
+          {(withAction || withDelete) && handleDelete && canDelete && (
+            <DeleteUploadButton
+              projectSlug={projectSlug}
+              uploadId={upload.id}
+              uploadTitle={upload.title}
+              uploadLinks={upload}
+              unlinkHint={Boolean(onRemove)}
+              onDeleted={handleDelete}
+            />
           )}
         </div>
       </td>

@@ -37,7 +37,7 @@ function mockSubsection(overrides: Record<string, unknown> = {}) {
     estimatedCompletionDateString: null,
     operator: null,
     networkHierarchy: null,
-    SubsectionStatus: null,
+    subsectionStatus: null,
     ...overrides,
   }
 }

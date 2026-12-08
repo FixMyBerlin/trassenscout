@@ -24,16 +24,16 @@ export type SubsubsectionWithPosition = Omit<
     }
   } & {
     qualityLevel?: Pick<QualityLevel, "title" | "slug" | "url"> | null
-  } & { SubsubsectionTask?: { title: string } | null } & {
-    SubsubsectionInfrastructureTypes: { id: number; title: string; slug: string }[]
+  } & { subsubsectionTask?: { title: string } | null } & {
+    subsubsectionInfrastructureTypes: { id: number; title: string; slug: string }[]
   } & {
-    SubsubsectionStatus?: {
+    subsubsectionStatus?: {
       title: string
       slug: string
       style: SubsubsectionStatusStyleEnum
     } | null
   } & {
-    SubsubsectionInfra?: { title: string; slug: string } | null
+    subsubsectionInfra?: { title: string; slug: string } | null
   } & { specialFeatures: { id: number; title: string }[] }
 
 export type SubsubsectionWithGeometry = Exclude<SubsubsectionWithPosition, { type: null }>

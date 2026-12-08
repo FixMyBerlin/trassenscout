@@ -26,7 +26,9 @@ export function uploadDeletionConfirmMessage(
 
   const places = [
     ...links.projectRecords.map((record) => `Protokolleintrag: ${record.title}`),
-    ...links.subsubsections.map(formatSubsubsectionRelationOptionLabel),
+    ...links.subsubsections.map((subsubsection) =>
+      formatSubsubsectionRelationOptionLabel(subsubsection),
+    ),
     ...links.acquisitionAreas.map(formatAcquisitionAreaRelationOptionLabel),
     ...(links.surveyResponse ? [`Beteiligung: Eingabe mit der ID ${links.surveyResponse.id}`] : []),
   ]

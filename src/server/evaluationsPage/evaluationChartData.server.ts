@@ -31,8 +31,8 @@ const evaluationMeasureSelect = {
       operator: { select: { title: true } },
     },
   },
-  SubsubsectionStatus: { select: { slug: true, title: true } },
-  SubsubsectionInfrastructureTypes: { select: { title: true } },
+  subsubsectionStatus: { select: { slug: true, title: true } },
+  subsubsectionInfrastructureTypes: { select: { title: true } },
 } satisfies Prisma.SubsubsectionSelect
 
 type EvaluationMeasure = Prisma.SubsubsectionGetPayload<{
@@ -94,7 +94,7 @@ function measuresByFundingObject(measures: EvaluationMeasure[]): EvaluationChart
   const values = new Map<string, number>()
 
   for (const measure of measures) {
-    const fundingObjects = measure.SubsubsectionInfrastructureTypes
+    const fundingObjects = measure.subsubsectionInfrastructureTypes
     if (fundingObjects.length === 0) {
       addToMap(values, NO_FUNDING_OBJECT_LABEL)
       continue
@@ -114,8 +114,8 @@ function measuresByStatusAndYear(measures: EvaluationMeasure[]): EvaluationChart
 
   for (const measure of measures) {
     const year = getMeasureYear(measure) ?? NO_YEAR_LABEL
-    const statusKey = measure.SubsubsectionStatus?.slug || "without-status"
-    const statusLabel = measure.SubsubsectionStatus?.title || NO_STATUS_LABEL
+    const statusKey = measure.subsubsectionStatus?.slug || "without-status"
+    const statusLabel = measure.subsubsectionStatus?.title || NO_STATUS_LABEL
 
     seriesMap.set(statusKey, { key: statusKey, label: statusLabel })
     const yearValues = valuesByYear.get(year) ?? {}

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react"
 import { Marker } from "react-map-gl/maplibre"
 import { twJoin } from "tailwind-merge"
 import { TitleLabel } from "../Labels/TitleLabel"
@@ -12,36 +13,41 @@ const markerStyles = {
 } as const
 const dotModeMarkerSizeClass = "h-5 w-5"
 
+type SelectHandler = (props: {
+  subsectionSlug: string
+  subsubsectionSlug: string
+  edit: boolean
+}) => void
+
 type Props = {
   subsubsections: SubsubsectionWithPosition[]
   dotMode: boolean | null
   pageSubsectionSlug: string | null
   selectedSubsubsectionSlug?: string
-  onSelect: (props: { subsectionSlug: string; subsubsectionSlug: string; edit: boolean }) => void
+  dimmedSlugs: Set<string>
+  onSelect: SelectHandler
 }
 
-type SubsubsectionMarkerProps = {
+type SubsubsectionLabelProps = {
   subsubsection: SubsubsectionWithPosition
-  dotMode: boolean
+  anchor: ComponentProps<typeof TipMarker>["anchor"]
   pageSubsectionSlug: string | null
-  selectedSubsubsectionSlug?: string
-  onSelect: (props: { subsectionSlug: string; subsubsectionSlug: string; edit: boolean }) => void
+  selected: boolean
+  dimmed: boolean
 }
 
-const SubsubsectionMarker = ({
+export const SubsubsectionLabel = ({
   subsubsection,
-  dotMode,
+  anchor,
   pageSubsectionSlug,
-  selectedSubsubsectionSlug,
-  onSelect,
-}: SubsubsectionMarkerProps) => {
-  const [longitude, latitude] = getLabelPosition(subsubsection.geometry, subsubsection.labelPos)
+  selected,
+  dimmed,
+}: SubsubsectionLabelProps) => {
   const isHighlighted = useIsMapHighlighted("subsubsection", subsubsection.slug)
-  const isSelected = subsubsection.slug === selectedSubsubsectionSlug
-  const shouldShowLabel = !dotMode || isHighlighted || isSelected
-  const label = (
+
+  return (
     <TipMarker
-      anchor={subsubsection.labelPos}
+      anchor={anchor}
       className={
         subsubsection.subsection.slug === pageSubsectionSlug
           ? "opacity-100"
@@ -50,13 +56,48 @@ const SubsubsectionMarker = ({
       slug={subsubsection.slug}
       highlightLevel="subsubsection"
       highlightVariant="filled"
+      selected={selected}
     >
       <TitleLabel
         slug={subsubsection.slug}
         title={subsubsection.subTitle?.trim() || undefined}
         highlighted={isHighlighted}
+        selected={selected}
+        muted={dimmed}
       />
     </TipMarker>
+  )
+}
+
+type SubsubsectionMarkerProps = {
+  subsubsection: SubsubsectionWithPosition
+  dotMode: boolean
+  pageSubsectionSlug: string | null
+  selectedSubsubsectionSlug?: string
+  dimmed: boolean
+  onSelect: SelectHandler
+}
+
+const SubsubsectionMarker = ({
+  subsubsection,
+  dotMode,
+  pageSubsectionSlug,
+  selectedSubsubsectionSlug,
+  dimmed,
+  onSelect,
+}: SubsubsectionMarkerProps) => {
+  const [longitude, latitude] = getLabelPosition(subsubsection.geometry, subsubsection.labelPos)
+  const isHighlighted = useIsMapHighlighted("subsubsection", subsubsection.slug)
+  const isSelected = subsubsection.slug === selectedSubsubsectionSlug
+  const shouldShowLabel = !dotMode || isHighlighted || isSelected
+  const label = (
+    <SubsubsectionLabel
+      subsubsection={subsubsection}
+      anchor={subsubsection.labelPos}
+      pageSubsectionSlug={pageSubsectionSlug}
+      selected={isSelected}
+      dimmed={dimmed}
+    />
   )
 
   return (
@@ -91,6 +132,7 @@ export const SubsubsectionMarkers = ({
   dotMode,
   pageSubsectionSlug,
   selectedSubsubsectionSlug,
+  dimmedSlugs,
   onSelect,
 }: Props) => {
   if (dotMode === null) return null
@@ -104,6 +146,7 @@ export const SubsubsectionMarkers = ({
           dotMode={dotMode}
           pageSubsectionSlug={pageSubsectionSlug}
           selectedSubsubsectionSlug={selectedSubsubsectionSlug}
+          dimmed={dimmedSlugs.has(subsub.slug)}
           onSelect={onSelect}
         />
       ))}

@@ -5,7 +5,7 @@ import { AuthorizationError, NotFoundError } from "@/src/shared/auth/errors"
 const mockDb = vi.hoisted(() => ({
   membership: { findMany: vi.fn() },
   projectRecord: { findMany: vi.fn() },
-  subsubsection: { findMany: vi.fn(), findFirst: vi.fn() },
+  subsubsection: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
   subsubsectionBookmark: { findFirst: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() },
 }))
 const mockSession = vi.hoisted(() => vi.fn())
@@ -113,7 +113,7 @@ describe("getMyBookmarkedSubsubsections", () => {
       { projectId: 6, userId: 99 },
       { projectId: 6, userId: 7 },
     ])
-    mockDb.projectRecord.findMany.mockResolvedValue([
+    mockDb.projectRecord.findMany.mockResolvedValueOnce([
       { subsubsectionId: 1, subsubsections: [] },
       { subsubsectionId: null, subsubsections: [{ id: 2 }] },
     ])
@@ -140,7 +140,8 @@ describe("getMyBookmarkedSubsubsections", () => {
       managerId: 7,
     })
     expect(mockDb.membership.findMany).toHaveBeenCalledTimes(1)
-    expect(mockDb.projectRecord.findMany).toHaveBeenCalledTimes(1)
+    // Protokolle and Aufgaben
+    expect(mockDb.projectRecord.findMany).toHaveBeenCalledTimes(2)
   })
 
   test("names who last edited a Maßnahme for members, but sends no user ids", async () => {
@@ -190,11 +191,57 @@ describe("getMyBookmarkedSubsubsections", () => {
     })
   })
 
+  test("counts my open Aufgaben per Maßnahme within the Protokoll visibility", async () => {
+    mockDb.subsubsection.findMany.mockResolvedValue([
+      row(1, { id: 5, slug: "rs23", role: "VIEWER" }),
+      row(2, { id: 5, slug: "rs23", role: "VIEWER" }),
+    ])
+    mockDb.projectRecord.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      { subsubsectionId: 1, subsubsections: [{ id: 1 }, { id: 2 }] },
+      { subsubsectionId: null, subsubsections: [{ id: 2 }] },
+    ])
+    const { getMyBookmarkedSubsubsections } = await import("./subsubsectionBookmarks.server")
+
+    const [first, second] = await getMyBookmarkedSubsubsections(headers, {})
+
+    expect(first).toMatchObject({ projectRecordCount: 0, openTaskCount: 1 })
+    expect(second).toMatchObject({ projectRecordCount: 0, openTaskCount: 2 })
+    const taskWhere = mockDb.projectRecord.findMany.mock.calls[1]?.[0]?.where
+    expect(taskWhere.OR).toEqual([expect.objectContaining({ projectId: 5 })])
+    expect(taskWhere.AND[1]).toMatchObject({
+      assignedToId: 99,
+      editingState: "PENDING",
+      reviewState: "APPROVED",
+    })
+  })
+
   test("does not query Protokolle without bookmarks", async () => {
     const { getMyBookmarkedSubsubsections } = await import("./subsubsectionBookmarks.server")
 
     expect(await getMyBookmarkedSubsubsections(headers, {})).toEqual([])
     expect(mockDb.projectRecord.findMany).not.toHaveBeenCalled()
+  })
+})
+
+describe("countMyBookmarkedSubsubsections", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockSession.mockResolvedValue({ userId: 99, role: UserRoleEnum.USER })
+    mockDb.subsubsection.count.mockResolvedValue(14)
+  })
+
+  test("counts the own bookmarks in every readable project with bookmarks enabled", async () => {
+    const { countMyBookmarkedSubsubsections } = await import("./subsubsectionBookmarks.server")
+
+    expect(await countMyBookmarkedSubsubsections(headers)).toBe(14)
+    expect(mockDb.subsubsection.count).toHaveBeenCalledWith({
+      where: {
+        bookmarks: { some: { userId: 99 } },
+        subsection: {
+          project: { memberships: { some: { userId: 99 } }, bookmarksEnabled: true },
+        },
+      },
+    })
   })
 })
 

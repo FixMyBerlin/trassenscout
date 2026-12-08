@@ -110,6 +110,7 @@ export const UploadModalContent = ({
             uploadId={upload.id}
             uploadTitle={upload.title}
             uploadLinks={upload}
+            upload={upload}
             returnPath={returnPath}
             onDeleted={handleDeleted}
             variant="linkWithIcon"

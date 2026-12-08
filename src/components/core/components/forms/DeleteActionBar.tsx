@@ -5,7 +5,7 @@ import { blueButtonClassName } from "@/src/components/core/components/buttons/bu
 import { linkIcons } from "@/src/components/core/components/links/Link"
 import { linkStyles } from "@/src/components/core/components/links/styles"
 import { frenchQuote } from "@/src/components/core/components/text/quote"
-import { IfUserCanEdit } from "@/src/components/shared/app/memberships/IfUserCan"
+import { useUserCan } from "@/src/components/shared/app/memberships/hooks/useUserCan"
 import { resolvedToNavigateOptions } from "@/src/shared/routing/resolvedTo"
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
   returnPath: string
   variant?: "text" | "icon" | "linkWithIcon"
   projectSlug?: string
+  canDelete?: boolean
 }
 
 export const DeleteActionBar = ({
@@ -28,8 +29,10 @@ export const DeleteActionBar = ({
   returnPath,
   variant = "icon",
   projectSlug,
+  canDelete,
 }: Props) => {
   const navigate = useNavigate()
+  const userCanEdit = useUserCan(projectSlug).edit
 
   const handleDelete = async () => {
     if (onClick) {
@@ -64,35 +67,33 @@ export const DeleteActionBar = ({
     }
   }
 
+  if (!(canDelete ?? userCanEdit)) return null
+
   if (variant === "linkWithIcon") {
     return (
-      <IfUserCanEdit projectSlug={projectSlug}>
-        <button
-          type="button"
-          onClick={handleDelete}
-          className={twJoin(
-            "inline-flex cursor-pointer items-center justify-center gap-1",
-            linkStyles,
-          )}
-          title={`${itemTitle} löschen`}
-        >
-          {linkIcons["delete"]}
-          Löschen
-        </button>
-      </IfUserCanEdit>
+      <button
+        type="button"
+        onClick={handleDelete}
+        className={twJoin(
+          "inline-flex cursor-pointer items-center justify-center gap-1",
+          linkStyles,
+        )}
+        title={`${itemTitle} löschen`}
+      >
+        {linkIcons["delete"]}
+        Löschen
+      </button>
     )
   }
 
   return (
-    <IfUserCanEdit projectSlug={projectSlug}>
-      <button
-        type="button"
-        onClick={handleDelete}
-        className={blueButtonClassName}
-        title={`${itemTitle} löschen`}
-      >
-        {variant === "icon" ? <TrashIcon className="size-5" /> : "Löschen"}
-      </button>
-    </IfUserCanEdit>
+    <button
+      type="button"
+      onClick={handleDelete}
+      className={blueButtonClassName}
+      title={`${itemTitle} löschen`}
+    >
+      {variant === "icon" ? <TrashIcon className="size-5" /> : "Löschen"}
+    </button>
   )
 }

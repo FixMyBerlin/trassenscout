@@ -8,7 +8,7 @@ export type SubsectionMapEntity =
       type: "LINE"
       geometry: GeometryByGeometryType<"LINE">
       labelPos: LabelPositionEnum
-      SubsectionStatus?: { style: "REGULAR" | "DASHED" } | null
+      subsectionStatus?: { style: "REGULAR" | "DASHED" } | null
     }
   | {
       id: number
@@ -16,7 +16,7 @@ export type SubsectionMapEntity =
       type: "POLYGON"
       geometry: GeometryByGeometryType<"POLYGON">
       labelPos: LabelPositionEnum
-      SubsectionStatus?: { style: "REGULAR" | "DASHED" } | null
+      subsectionStatus?: { style: "REGULAR" | "DASHED" } | null
     }
 
 export type SubsectionMapEntities = SubsectionMapEntity[]
@@ -30,8 +30,8 @@ export type SubsubsectionMapEntity =
       geometry: GeometryByGeometryType<"POINT">
       labelPos: LabelPositionEnum
       subsection: { slug: string }
-      SubsubsectionStatus?: { style: string } | null
-      SubsubsectionTask?: { title?: string | null } | null
+      subsubsectionStatus?: { style: string } | null
+      subsubsectionTask?: { title?: string | null } | null
       subTitle?: string | null
     }
   | {
@@ -42,8 +42,8 @@ export type SubsubsectionMapEntity =
       geometry: GeometryByGeometryType<"LINE">
       labelPos: LabelPositionEnum
       subsection: { slug: string }
-      SubsubsectionStatus?: { style: string } | null
-      SubsubsectionTask?: { title?: string | null } | null
+      subsubsectionStatus?: { style: string } | null
+      subsubsectionTask?: { title?: string | null } | null
       subTitle?: string | null
     }
   | {
@@ -54,7 +54,7 @@ export type SubsubsectionMapEntity =
       geometry: GeometryByGeometryType<"POLYGON">
       labelPos: LabelPositionEnum
       subsection: { slug: string }
-      SubsubsectionStatus?: { style: string } | null
-      SubsubsectionTask?: { title?: string | null } | null
+      subsubsectionStatus?: { style: string } | null
+      subsubsectionTask?: { title?: string | null } | null
       subTitle?: string | null
     }

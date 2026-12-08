@@ -36,6 +36,7 @@ const mockDb = {
     findFirstOrThrow: vi.fn(),
     update: vi.fn(),
     count: vi.fn(),
+    deleteMany: vi.fn(),
   },
   user: {
     findFirst: vi.fn(),
@@ -678,6 +679,90 @@ describe("deleteUploadIfOrphan", () => {
   })
 })
 
+describe("deleteUpload", () => {
+  const upload = {
+    id: 42,
+    title: "Lageplan.pdf",
+    createdById: 7,
+    updatedById: 7,
+    projectRecords: [{ id: 1 }],
+    collaborationPath: null,
+    collaborationUrl: null,
+    externalUrl: projectExternalUrl,
+  }
+  const input = { projectSlug: "rs23", id: 42 }
+  const authAs = (membershipRole: "VIEWER" | "EDITOR" | null) =>
+    mockEndpointAuth.projectRole.mockResolvedValue({
+      projectId: 1,
+      membershipRole,
+      session: { userId: "7", role: membershipRole ? "USER" : "ADMIN" },
+    })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    process.env.S3_UPLOAD_ROOTFOLDER = "upload-localdev"
+    authAs("VIEWER")
+    mockDb.upload.findFirstOrThrow.mockResolvedValue(upload)
+    mockDb.upload.count.mockResolvedValue(0)
+  })
+
+  test("lets viewers delete their own upload", async () => {
+    const { deleteUpload } = await import("./uploads.server")
+
+    await expect(deleteUpload(headers, input)).resolves.toEqual({ success: true })
+    expect(mockEndpointAuth.projectRole).toHaveBeenCalledWith(
+      headers,
+      "rs23",
+      expect.arrayContaining(["VIEWER"]),
+    )
+    expect(mockDb.upload.findFirstOrThrow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({ createdById: true, updatedById: true }),
+      }),
+    )
+    expect(mockDeleteObject).toHaveBeenCalled()
+    expect(mockDb.upload.deleteMany).toHaveBeenCalledWith({ where: { id: 42 } })
+  })
+
+  test.each([
+    ["of someone else", { createdById: 8 }],
+    ["without a creator", { createdById: null }],
+    ["someone else changed", { updatedById: 8 }],
+    ["linked to a second Protokolleintrag", { projectRecords: [{ id: 1 }, { id: 2 }] }],
+  ])("refuses viewers an upload %s", async (_case, change) => {
+    mockDb.upload.findFirstOrThrow.mockResolvedValue({ ...upload, ...change })
+    const { deleteUpload } = await import("./uploads.server")
+
+    await expect(deleteUpload(headers, input)).rejects.toBeInstanceOf(AuthorizationError)
+    expect(mockDeleteObject).not.toHaveBeenCalled()
+    expect(mockDb.upload.deleteMany).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ["editors", "EDITOR"],
+    ["admins", null],
+  ] as const)("lets %s delete someone else's upload", async (_who, membershipRole) => {
+    authAs(membershipRole)
+    mockDb.upload.findFirstOrThrow.mockResolvedValue({ ...upload, createdById: 8, updatedById: 8 })
+    const { deleteUpload } = await import("./uploads.server")
+
+    await expect(deleteUpload(headers, input)).resolves.toEqual({ success: true })
+    expect(mockDb.upload.deleteMany).toHaveBeenCalledWith({ where: { id: 42 } })
+  })
+
+  test("keeps the file in S3 while another upload points at it", async () => {
+    mockDb.upload.count.mockResolvedValue(1)
+    const { deleteUpload } = await import("./uploads.server")
+
+    await expect(deleteUpload(headers, input)).resolves.toEqual({ success: true })
+    expect(mockDb.upload.count).toHaveBeenCalledWith({
+      where: { id: { not: 42 }, externalUrl: projectExternalUrl },
+    })
+    expect(mockDeleteObject).not.toHaveBeenCalled()
+    expect(mockDb.upload.deleteMany).toHaveBeenCalledWith({ where: { id: 42 } })
+  })
+})
+
 describe("getUploadsWithSubsections", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -771,6 +856,22 @@ describe("getUploadsWithSubsections", () => {
     expect(whereOfCall(4)?.NOT).toEqual(
       hiddenUnless([ProjectRecordReviewState.APPROVED, ProjectRecordReviewState.NEEDSREVIEW]),
     )
+  })
+
+  test("returns every document of a Maßnahme, not only the newest 100", async () => {
+    const { getUploadsWithSubsections } = await import("./uploads.server")
+    const rows = Array.from({ length: 101 }, (_, index) => ({ id: 101 - index }))
+    mockDb.upload.findMany.mockImplementation(
+      ({ skip = 0, take }: { skip?: number; take?: number }) =>
+        Promise.resolve(rows.slice(skip, take === undefined ? undefined : skip + take)),
+    )
+
+    const { uploads } = await getUploadsWithSubsections(headers, {
+      projectSlug: "rs23",
+      subsubsectionId: 5,
+    })
+
+    expect(uploads).toHaveLength(101)
   })
 })
 

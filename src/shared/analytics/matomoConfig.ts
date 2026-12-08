@@ -18,5 +18,5 @@ export const matomoConfig: MatomoConfig = {
   scriptSrc: "https://s.fixmycity.de/matomo.js",
   // JavaScript opt-out from Matomo admin "Datenschutz > Benutzer Opt-out"; renders into the div.
   optOutScriptSrc: `https://s.fixmycity.de/index.php?module=CoreAdminHome&action=optOutJS&divId=${MATOMO_OPT_OUT_DIV_ID}&language=de&showIntro=1`,
-  siteId: 1,
+  siteId: 7,
 }

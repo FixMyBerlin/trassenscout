@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
-import { ProjectRecordReviewState } from "@/src/prisma/generated/browser"
+import { ProjectRecordEditingState, ProjectRecordReviewState } from "@/src/prisma/generated/browser"
+import { projectRecordTaskWhere } from "@/src/server/projectRecords/projectRecordVisibility.server"
 
 const mockDb = vi.hoisted(() => ({
   membership: { findMany: vi.fn() },
@@ -124,13 +125,33 @@ describe("getSubsubsections list rows", () => {
     expect(rows.map((r) => r.projectRecordCount)).toEqual([1, 2, 1])
   })
 
-  test("asks for Protokolle of all Maßnahmen in one query with the Protokoll list visibility", async () => {
+  test("counts my open Aufgaben per Maßnahme with the Aufgaben tab's rule", async () => {
+    mockDb.subsubsection.findMany.mockResolvedValue([row({ id: 1 }), row({ id: 2 })])
+    mockDb.projectRecord.findMany
+      .mockResolvedValueOnce([{ subsubsectionId: 1, subsubsections: [{ id: 2 }] }])
+      .mockResolvedValueOnce([{ subsubsectionId: null, subsubsections: [{ id: 2 }] }])
+    const { getSubsubsections } = await import("./subsubsections.server")
+
+    const rows = await getSubsubsections(headers, { projectSlug: "p" })
+
+    expect(rows.map((r) => [r.projectRecordCount, r.openTaskCount])).toEqual([
+      [1, 0],
+      [1, 1],
+    ])
+    expect(mockDb.projectRecord.findMany.mock.calls[1]?.[0]?.where.AND).toContainEqual({
+      ...projectRecordTaskWhere,
+      assignedToId: 1,
+      editingState: ProjectRecordEditingState.PENDING,
+    })
+  })
+
+  test("asks for Protokolle of all Maßnahmen in one query per count with the Protokoll list visibility", async () => {
     mockDb.subsubsection.findMany.mockResolvedValue([row({ id: 1 }), row({ id: 2 })])
     const { getSubsubsections } = await import("./subsubsections.server")
 
     await getSubsubsections(headers, { projectSlug: "p" })
 
-    expect(mockDb.projectRecord.findMany).toHaveBeenCalledTimes(1)
+    expect(mockDb.projectRecord.findMany).toHaveBeenCalledTimes(2)
     const where = recordWhere()
     expect(scopeWhere()).toMatchObject({
       projectId: 5,

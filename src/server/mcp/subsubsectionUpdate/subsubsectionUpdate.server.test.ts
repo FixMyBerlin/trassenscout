@@ -71,11 +71,11 @@ function mockSubsubsection(overrides: Record<string, unknown> = {}) {
     subsubsectionInfraId: null,
     extraFields: {},
     specialFeatures: [],
-    SubsubsectionInfrastructureTypes: [],
+    subsubsectionInfrastructureTypes: [],
     qualityLevel: null,
-    SubsubsectionStatus: null,
-    SubsubsectionTask: null,
-    SubsubsectionInfra: null,
+    subsubsectionStatus: null,
+    subsubsectionTask: null,
+    subsubsectionInfra: null,
     subsection: { slug: "pa8" },
     ...overrides,
   }
@@ -389,7 +389,7 @@ describe("Subsubsection MCP patch", () => {
   test("M2M slugs full-replace", async () => {
     mockDb.subsubsection.findFirst.mockResolvedValue(
       mockSubsubsection({
-        SubsubsectionInfrastructureTypes: [{ id: 1, slug: "old" }],
+        subsubsectionInfrastructureTypes: [{ id: 1, slug: "old" }],
       }),
     )
     mockDb.subsubsectionInfrastructureType.findFirst.mockResolvedValue({ id: 2 })

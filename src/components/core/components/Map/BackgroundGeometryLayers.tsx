@@ -51,7 +51,7 @@ export function BackgroundGeometryLayers({
     const base = {
       slug: `background-subsubsection-${index}`,
       subsection: { slug: `background-subsection-${index}` },
-      SubsubsectionStatus: null,
+      subsubsectionStatus: null,
     }
 
     if (geometry.type === "LineString" || geometry.type === "MultiLineString") {

@@ -105,10 +105,10 @@ export async function resolveSubsubsectionUpdate({
       id: true,
       ...subsubsectionLogSnapshotSelect,
       qualityLevel: { select: { slug: true } },
-      SubsubsectionStatus: { select: { slug: true } },
-      SubsubsectionTask: { select: { slug: true } },
-      SubsubsectionInfra: { select: { slug: true } },
-      SubsubsectionInfrastructureTypes: { select: { slug: true, id: true } },
+      subsubsectionStatus: { select: { slug: true } },
+      subsubsectionTask: { select: { slug: true } },
+      subsubsectionInfra: { select: { slug: true } },
+      subsubsectionInfrastructureTypes: { select: { slug: true, id: true } },
       subsection: { select: { slug: true } },
     },
   })
@@ -247,11 +247,11 @@ export async function resolveSubsubsectionUpdate({
             changes,
             fieldLabel,
             "subsubsectionStatusSlug",
-            subsubsection.SubsubsectionStatus?.slug ?? null,
+            subsubsection.subsubsectionStatus?.slug ?? null,
             patch.subsubsectionStatusSlug,
           )
         ) {
-          prismaData.SubsubsectionStatus = { connect: { id: resolved.subsubsectionStatusId } }
+          prismaData.subsubsectionStatus = { connect: { id: resolved.subsubsectionStatusId } }
         }
       }
       if (patch.subsubsectionTaskSlug !== undefined && resolved.subsubsectionTaskId !== undefined) {
@@ -260,11 +260,11 @@ export async function resolveSubsubsectionUpdate({
             changes,
             fieldLabel,
             "subsubsectionTaskSlug",
-            subsubsection.SubsubsectionTask?.slug ?? null,
+            subsubsection.subsubsectionTask?.slug ?? null,
             patch.subsubsectionTaskSlug,
           )
         ) {
-          prismaData.SubsubsectionTask = { connect: { id: resolved.subsubsectionTaskId } }
+          prismaData.subsubsectionTask = { connect: { id: resolved.subsubsectionTaskId } }
         }
       }
       if (
@@ -276,11 +276,11 @@ export async function resolveSubsubsectionUpdate({
             changes,
             fieldLabel,
             "subsubsectionInfraSlug",
-            subsubsection.SubsubsectionInfra?.slug ?? null,
+            subsubsection.subsubsectionInfra?.slug ?? null,
             patch.subsubsectionInfraSlug,
           )
         ) {
-          prismaData.SubsubsectionInfra = { connect: { id: resolved.subsubsectionInfraId } }
+          prismaData.subsubsectionInfra = { connect: { id: resolved.subsubsectionInfraId } }
         }
       }
     } catch (error) {
@@ -295,7 +295,7 @@ export async function resolveSubsubsectionUpdate({
         slugs: patch.subsubsectionInfrastructureTypeSlugs,
         missing: "error",
       })
-      const currentSlugs = subsubsection.SubsubsectionInfrastructureTypes.map((row) => row.slug)
+      const currentSlugs = subsubsection.subsubsectionInfrastructureTypes.map((row) => row.slug)
       if (
         pushChange(
           changes,
@@ -305,7 +305,7 @@ export async function resolveSubsubsectionUpdate({
           patch.subsubsectionInfrastructureTypeSlugs,
         )
       ) {
-        prismaData.SubsubsectionInfrastructureTypes = setIds(ids)
+        prismaData.subsubsectionInfrastructureTypes = setIds(ids)
       }
     } catch (error) {
       errors.push(error instanceof Error ? error.message : String(error))

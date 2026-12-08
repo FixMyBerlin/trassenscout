@@ -5,7 +5,7 @@ import { deleteShares } from "@/src/server/luckycloud/api/deleteShares"
 import { getConfiguredS3Client } from "@/src/server/uploads/_utils/s3Client.server"
 import { NotFoundError } from "@/src/shared/auth/errors"
 import { S3_BUCKET } from "@/src/shared/uploads/config"
-import { getS3KeyFromUrl } from "@/src/shared/uploads/url"
+import { getS3KeyFromUrl, getS3Url } from "@/src/shared/uploads/url"
 
 type UploadForDeletion = {
   id: number
@@ -40,6 +40,12 @@ export async function deleteUploadStoredFiles(upload: UploadForDeletion) {
       console.warn("Failed to delete file from Luckycloud:", error)
     }
   }
+
+  // Keep the file while another upload still points at it.
+  const otherUploads = await db.upload.count({
+    where: { id: { not: upload.id }, externalUrl: getS3Url(key) },
+  })
+  if (otherUploads > 0) return
 
   // Delete from S3 (fail-fast: if this fails, we don't delete the DB record)
   const s3 = getConfiguredS3Client()

@@ -36,6 +36,22 @@ export async function markUploadDeletedInCache(
   })
 }
 
+// Undoes markUploadDeletedInCache when the delete failed.
+export function restoreUploadInCache(
+  queryClient: QueryClient,
+  projectSlug: string,
+  uploadId: number,
+) {
+  return Promise.all([
+    queryClient.resetQueries({
+      queryKey: uploadQueryOptions({ projectSlug, id: uploadId }).queryKey,
+    }),
+    queryClient.invalidateQueries({ queryKey: ["uploads"] }),
+    queryClient.invalidateQueries({ queryKey: ["uploadsWithSubsections"] }),
+    queryClient.invalidateQueries({ queryKey: ["projectRecord"] }),
+  ])
+}
+
 export function invalidateUploadLists(queryClient: QueryClient, projectSlug: string) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: uploadsQueryOptions({ projectSlug }).queryKey }),

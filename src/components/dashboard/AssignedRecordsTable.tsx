@@ -6,6 +6,7 @@ import { Link } from "@/src/components/core/components/links/Link"
 import {
   tableBodyClassName,
   tableCellClassName,
+  tableColumnTiers,
   tableFixedClassName,
   tableHeadCellClassName,
   tableHeadRowClassName,
@@ -18,6 +19,7 @@ import { ProjectRecordAssignedToPill } from "@/src/components/project-records/Pr
 import { ProjectRecordEditingStateIndicator } from "@/src/components/project-records/ProjectRecordEditingStateIndicator"
 import { useProjectRecordModal } from "@/src/components/project-records/ProjectRecordModalHost"
 import { ProjectRecordTagsList } from "@/src/components/project-records/ProjectRecordTagsList"
+import { ProjectRecordVerknuepfungen } from "@/src/components/project-records/ProjectRecordVerknuepfungen"
 import { ProjectRecordEditingState } from "@/src/prisma/generated/browser"
 import type { MyAssignedRecord } from "@/src/server/projectRecords/types"
 
@@ -28,15 +30,14 @@ type Props = {
   onTagClick?: (tag: string) => void
 }
 
-/** Column widths for `table-fixed`; the title column takes what is left. */
 const assignedRecordsTableColWidths = {
-  editingState: "w-[6%] @xl:w-[3%]",
-  date: "w-[24%] @xl:w-[13%]",
-  title: "w-[50%] @xl:w-auto",
+  editingState: "w-8",
+  date: "w-24 @3xl:w-[13%]",
   project: "hidden @xl:table-column @xl:w-[12%]",
+  relations: tableColumnTiers.from1024.col,
   tags: "hidden @xl:table-column @xl:w-[16%]",
   assignedTo: "hidden @xl:table-column @xl:w-[17%]",
-  documents: "w-[20%] @xl:w-[10%]",
+  documents: "w-14 @4xl:w-24",
 } as const
 
 const assignmentNote = (record: MyAssignedRecord) => {
@@ -57,12 +58,13 @@ export const AssignedRecordsTable = ({ records, showProject = true, onTagClick }
   return (
     <TableWrapper>
       <div className="@container w-full">
-        <table className={tableFixedClassName}>
+        <table className={twJoin(tableFixedClassName, "w-full")}>
           <colgroup>
             <col className={assignedRecordsTableColWidths.editingState} />
             <col className={assignedRecordsTableColWidths.date} />
-            <col className={assignedRecordsTableColWidths.title} />
+            <col />
             {showProject ? <col className={assignedRecordsTableColWidths.project} /> : null}
+            <col className={assignedRecordsTableColWidths.relations} />
             <col className={assignedRecordsTableColWidths.tags} />
             <col className={assignedRecordsTableColWidths.assignedTo} />
             <col className={assignedRecordsTableColWidths.documents} />
@@ -83,6 +85,12 @@ export const AssignedRecordsTable = ({ records, showProject = true, onTagClick }
                   Projekt
                 </th>
               ) : null}
+              <th
+                scope="col"
+                className={twJoin(tableHeadCellClassName, tableColumnTiers.from1024.cell)}
+              >
+                Verknüpfungen
+              </th>
               <th scope="col" className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}>
                 Tags
               </th>
@@ -105,7 +113,7 @@ export const AssignedRecordsTable = ({ records, showProject = true, onTagClick }
                     "bg-gray-50/90 text-gray-500",
                 )}
               >
-                <td className={twJoin(tableCellClassName, "align-top")}>
+                <td className={twJoin(tableCellClassName, "pr-0 align-top")}>
                   <ProjectRecordEditingStateIndicator
                     editingState={record.editingState}
                     variant="table"
@@ -116,7 +124,9 @@ export const AssignedRecordsTable = ({ records, showProject = true, onTagClick }
                   <br />
                   <span className="text-xs text-gray-500">{assignmentNote(record)}</span>
                 </td>
-                <td className={twJoin(tableCellClassName, "align-top")}>
+                <td
+                  className={twJoin(tableCellClassName, "align-top wrap-break-word hyphens-auto")}
+                >
                   {/* Opens over the list, the same way an entry opens from a Maßnahme. */}
                   <Link
                     className="w-full"
@@ -131,13 +141,39 @@ export const AssignedRecordsTable = ({ records, showProject = true, onTagClick }
                   </Link>
                 </td>
                 {showProject ? (
-                  <td className={twJoin(tableCellClassName, "hidden align-top @xl:table-cell")}>
+                  <td
+                    className={twJoin(
+                      tableCellClassName,
+                      "hidden align-top wrap-break-word @xl:table-cell",
+                    )}
+                  >
                     <Link to="/$projectSlug" params={{ projectSlug: record.project.slug }}>
                       {shortTitle(record.project.slug)}
                     </Link>
                   </td>
                 ) : null}
-                <td className={twJoin(tableCellClassName, "hidden align-top @xl:table-cell")}>
+                <td
+                  className={twJoin(
+                    tableCellClassName,
+                    "align-top wrap-anywhere hyphens-auto",
+                    tableColumnTiers.from1024.cell,
+                  )}
+                >
+                  <ProjectRecordVerknuepfungen
+                    projectSlug={record.project.slug}
+                    landAcquisitionModuleEnabled={record.project.landAcquisitionModuleEnabled}
+                    subsubsection={record.subsubsection}
+                    subsubsections={record.subsubsections}
+                    acquisitionArea={record.acquisitionArea}
+                    acquisitionAreas={record.acquisitionAreas}
+                  />
+                </td>
+                <td
+                  className={twJoin(
+                    tableCellClassName,
+                    "hidden align-top wrap-anywhere hyphens-auto @xl:table-cell",
+                  )}
+                >
                   <ProjectRecordTagsList
                     tags={record.tags}
                     isInteractive={Boolean(onTagClick)}
@@ -153,20 +189,17 @@ export const AssignedRecordsTable = ({ records, showProject = true, onTagClick }
                     )}
                   </div>
                 </td>
-                <td
-                  className={twJoin(
-                    tableCellClassName,
-                    "flex items-center justify-end gap-2 tabular-nums @xl:gap-4",
-                  )}
-                >
-                  <span className="inline-flex items-center justify-end gap-1 text-xs">
-                    <PaperClipIcon className="size-4 shrink-0" />
-                    {record._count.uploads}
-                  </span>
-                  <span className="inline-flex items-center justify-end gap-1 text-xs">
-                    <ChatBubbleBottomCenterTextIcon className="size-4 shrink-0" />
-                    {record._count.projectRecordComments}
-                  </span>
+                <td className={twJoin(tableCellClassName, "pl-0 align-top")}>
+                  <div className="flex flex-col items-end gap-1 text-xs tabular-nums @4xl:flex-row @4xl:items-center @4xl:justify-end @4xl:gap-3">
+                    <span className="flex items-center gap-1">
+                      <PaperClipIcon className="size-4 shrink-0" />
+                      {record._count.uploads}
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <ChatBubbleBottomCenterTextIcon className="size-4 shrink-0" />
+                      {record._count.projectRecordComments}
+                    </span>
+                  </div>
                 </td>
               </tr>
             ))}

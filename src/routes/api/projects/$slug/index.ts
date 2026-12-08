@@ -54,7 +54,7 @@ export const Route = createFileRoute("/api/projects/$slug/")({
               type: true,
               operator: { select: { title: true } },
               estimatedCompletionDateString: true,
-              SubsectionStatus: { select: { title: true } },
+              subsectionStatus: { select: { title: true } },
             },
           })
 
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/api/projects/$slug/")({
               projectSlug,
               operator: subsection.operator?.title,
               estimatedCompletionDateString: subsection.estimatedCompletionDateString,
-              status: subsection.SubsectionStatus?.title,
+              status: subsection.subsectionStatus?.title,
             }
 
             const withFeatureId = <T extends Feature>(feature: T): T => ({

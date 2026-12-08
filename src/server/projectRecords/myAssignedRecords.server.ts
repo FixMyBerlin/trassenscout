@@ -1,10 +1,16 @@
 import type { z } from "zod"
-import { ProjectRecordEditingState } from "@/src/prisma/generated/browser"
 import { endpointAuth } from "@/src/server/auth/endpointAuth.server"
 import { readableProjectWhere } from "@/src/server/authorization/readableProjectWhere.server"
 import db from "@/src/server/db.server"
 import type { GetMyAssignedRecordsSchema } from "./projectRecords.inputSchemas"
-import { projectRecordTaskWhere } from "./projectRecordVisibility.server"
+import { myOpenTaskWhere, projectRecordTaskWhere } from "./projectRecordVisibility.server"
+
+const subsubsectionRelationSelect = { slug: true, subsection: { select: { slug: true } } } as const
+const acquisitionAreaRelationSelect = {
+  id: true,
+  subsubsection: { select: subsubsectionRelationSelect },
+  parcel: { select: { alkisParcelId: true } },
+} as const
 
 function directionWhere(
   direction: z.infer<typeof GetMyAssignedRecordsSchema>["direction"],
@@ -23,9 +29,7 @@ export async function countMyAssignedRecords(headers: Headers, projectSlug?: str
 
   return db.projectRecord.count({
     where: {
-      ...projectRecordTaskWhere,
-      assignedToId: userId,
-      editingState: ProjectRecordEditingState.PENDING,
+      ...myOpenTaskWhere(userId),
       project: readableProjectWhere(userId, session.role, projectSlug),
     },
   })
@@ -52,7 +56,11 @@ export async function getMyAssignedRecords(
       date: true,
       editingState: true,
       assignedAt: true,
-      project: { select: { slug: true } },
+      project: { select: { slug: true, landAcquisitionModuleEnabled: true } },
+      subsubsection: { select: subsubsectionRelationSelect },
+      subsubsections: { select: subsubsectionRelationSelect },
+      acquisitionArea: { select: acquisitionAreaRelationSelect },
+      acquisitionAreas: { select: acquisitionAreaRelationSelect },
       tags: { select: { id: true, title: true, color: true, description: true } },
       assignedTo: { select: { id: true, firstName: true, lastName: true, institution: true } },
       _count: { select: { uploads: true, projectRecordComments: true } },
