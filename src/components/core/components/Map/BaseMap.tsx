@@ -27,7 +27,7 @@ import {
   getUnifiedLayerId,
   type UnifiedFeatureProperties,
 } from "./layers/UnifiedFeaturesLayer"
-import { useMapLoadedActions } from "./map-loaded-store"
+import { useMapLoaded, useMapLoadedActions } from "./map-loaded-store"
 import { MapHighlightContext } from "./mapHighlightContext"
 import { applyMapHighlight, CLEAR_MAP_HIGHLIGHT, type MapHighlightState } from "./mapHighlightState"
 import { getMapStyle } from "./mapStyleConfig"
@@ -35,6 +35,22 @@ import { MapViewportRepair } from "./MapViewportRepair"
 import { usePmtilesProtocol } from "./pmtilesProtocol"
 import { StaticOverlay } from "./staticOverlay/StaticOverlay"
 import type { StaticOverlayConfig } from "./staticOverlay/staticOverlay.types"
+import { splitTildaInfraFeatures } from "./tildaInfra/splitTildaInfraFeatures"
+import { useTildaInfraLayerVisible } from "./tildaInfra/tilda-infra-layer-store"
+import {
+  TILDA_INFRA_HIT_LAYER_ID,
+  TILDA_INFRA_SOURCE_ID,
+  TILDA_INFRA_SOURCE_LAYER,
+} from "./tildaInfra/tildaInfra.const"
+import {
+  getNextTildaInfraHover,
+  getTildaInfraFeatureIds,
+  getTildaInfraHoverChanges,
+  type TildaInfraHover,
+} from "./tildaInfra/tildaInfraHover"
+import { TildaInfraHoverCard } from "./tildaInfra/TildaInfraHoverCard"
+import { TildaInfraLayer } from "./tildaInfra/TildaInfraLayer"
+import { TildaInfraLayerToggle } from "./tildaInfra/TildaInfraLayerToggle"
 import { useMapHighlight, type MapHighlightLevel } from "./useMapHighlight"
 import { useSlugFeatureMap } from "./useSlugFeatureMap"
 import { mergeFeatureCollections } from "./utils/mergeFeatureCollections"
@@ -49,7 +65,6 @@ export type BaseMapProps = Required<Pick<MapProps, "id" | "initialViewState">> &
       | "onContextMenu"
       | "onMoveStart"
       | "onMoveEnd"
-      | "onZoomEnd"
       | "onLoad"
       | "onIdle"
       | "onRemove"
@@ -73,6 +88,7 @@ export type BaseMapProps = Required<Pick<MapProps, "id" | "initialViewState">> &
     colorSchema?: "subsection" | "subsubsection"
     restrictHighlightToLevel?: MapHighlightLevel
     zoomScaledLines?: boolean
+    tildaInfraLayer?: "interactive" | "display"
   }
 
 export const BaseMap = ({
@@ -84,7 +100,6 @@ export const BaseMap = ({
   onContextMenu,
   onMoveStart,
   onMoveEnd,
-  onZoomEnd,
   onLoad,
   onIdle,
   onRemove,
@@ -105,14 +120,18 @@ export const BaseMap = ({
   colorSchema,
   restrictHighlightToLevel,
   zoomScaledLines,
+  tildaInfraLayer,
 }: BaseMapProps) => {
   const { markMapLoaded, resetMapLoaded } = useMapLoadedActions()
+  const mapLoaded = useMapLoaded(mapId)
+  const tildaInfraVisible = useTildaInfraLayerVisible() && mapLoaded
   const [selectedLayer, setSelectedLayer] = useState<LayerType>("vector")
   const handleLayerSwitch = (layer: LayerType) => {
     setSelectedLayer(layer)
   }
 
   const [cursorStyle, setCursorStyle] = useState("grab")
+  const [tildaInfraHover, setTildaInfraHover] = useState<TildaInfraHover | null>(null)
 
   const showScaleControl = backgroundSwitcherPosition !== "bottom-left"
 
@@ -158,16 +177,61 @@ export const BaseMap = ({
 
   const highlightHandlers = useMapHighlight(restrictHighlightToLevel, syncMapHighlight)
 
+  const tildaInfraHighlightedIdsRef = useRef<string[]>([])
+
+  // Feature state stays until cleared, so lines the cursor left go off first
+  const syncTildaInfraHighlight = (map: MapLayerMouseEvent["target"], ids: string[]) => {
+    const { off, on } = getTildaInfraHoverChanges(tildaInfraHighlightedIdsRef.current, ids)
+    tildaInfraHighlightedIdsRef.current = ids
+    if (!map.getSource(TILDA_INFRA_SOURCE_ID)) return
+    const setHover = (id: string, hover: boolean) =>
+      map.setFeatureState(
+        { source: TILDA_INFRA_SOURCE_ID, sourceLayer: TILDA_INFRA_SOURCE_LAYER, id },
+        { hover },
+      )
+    off.forEach((id) => setHover(id, false))
+    on.forEach((id) => setHover(id, true))
+  }
+
   const handleMouseMoveInternal = (event: MapLayerMouseEvent) => {
+    const { hoveredTildaInfraFeatures, otherFeatures } = splitTildaInfraFeatures(event.features)
+    event.features = otherFeatures
+    const overCanvas = event.originalEvent.target === event.target.getCanvas()
+    const tildaInfraFeatures = overCanvas ? hoveredTildaInfraFeatures : []
+    syncTildaInfraHighlight(event.target, getTildaInfraFeatureIds(tildaInfraFeatures))
+    setTildaInfraHover((previous) =>
+      getNextTildaInfraHover(previous, tildaInfraFeatures, event.lngLat),
+    )
     highlightHandlers.handleMouseMove(event)
     setCursorStyle((event.features?.length ?? 0) > 0 ? "pointer" : "grab")
     onMouseMove?.(event)
   }
 
   const handleMouseLeaveInternal = (event: MapLayerMouseEvent) => {
+    event.features = splitTildaInfraFeatures(event.features).otherFeatures
     highlightHandlers.handleMouseLeave(event)
     setCursorStyle("grab")
+    syncTildaInfraHighlight(event.target, [])
+    setTildaInfraHover(null)
     onMouseLeave?.(event)
+  }
+
+  const handleMouseOutInternal = (event: MapLayerMouseEvent) => {
+    highlightHandlers.handleMouseLeave(event)
+    setCursorStyle("grab")
+    syncTildaInfraHighlight(event.target, [])
+    setTildaInfraHover(null)
+  }
+
+  const handleContextMenuInternal = (event: MapLayerMouseEvent) => {
+    event.features = splitTildaInfraFeatures(event.features).otherFeatures
+    onContextMenu?.(event)
+  }
+
+  const handleMoveStartInternal: NonNullable<MapProps["onMoveStart"]> = (event) => {
+    syncTildaInfraHighlight(event.target, [])
+    setTildaInfraHover(null)
+    onMoveStart?.(event)
   }
 
   // Build feature map grouped by slug (only needed for selected state, not hover)
@@ -176,6 +240,7 @@ export const BaseMap = ({
 
   // Handle selection state via setFeatureState
   const handleClickInternal = (event: MapLayerMouseEvent) => {
+    event.features = splitTildaInfraFeatures(event.features).otherFeatures
     const map = event.target
     const features = event.features || []
     if (!map || features.length === 0) {
@@ -266,11 +331,11 @@ export const BaseMap = ({
             cursor={cursorStyle}
             onMouseMove={handleMouseMoveInternal}
             onMouseLeave={handleMouseLeaveInternal}
+            onMouseOut={handleMouseOutInternal}
             onClick={handleClickInternal}
-            onContextMenu={onContextMenu}
-            onMoveStart={onMoveStart}
+            onContextMenu={onContextMenu ? handleContextMenuInternal : undefined}
+            onMoveStart={handleMoveStartInternal}
             onMoveEnd={onMoveEnd}
-            onZoomEnd={onZoomEnd}
             onLoad={handleLoadInternal}
             onIdle={onIdle}
             onRemove={handleRemoveInternal}
@@ -282,6 +347,9 @@ export const BaseMap = ({
               ...(lineEndPoints && interactiveUnifiedFeatures
                 ? [getLineEndPointsLayerId(selectableLayerIdSuffix)]
                 : []),
+              ...(tildaInfraLayer === "interactive" && tildaInfraVisible
+                ? [TILDA_INFRA_HIT_LAYER_ID]
+                : []),
             ]}
             hash={hash || false}
             attributionControl={false}
@@ -290,6 +358,15 @@ export const BaseMap = ({
             <AttributionControl compact={true} position="bottom-right" />
             <NavigationControl showCompass={false} />
             {showScaleControl && <ScaleControl />}
+            {tildaInfraLayer && (
+              <TildaInfraLayer
+                visible={tildaInfraVisible}
+                interactive={tildaInfraLayer === "interactive"}
+              />
+            )}
+            {tildaInfraVisible && tildaInfraHover && (
+              <TildaInfraHoverCard hover={tildaInfraHover} />
+            )}
             {staticOverlay && <StaticOverlay config={staticOverlay} />}
             {unifiedFeatures && (
               <UnifiedFeaturesLayer
@@ -316,7 +393,9 @@ export const BaseMap = ({
           position={backgroundSwitcherPosition}
           value={selectedLayer}
           onChange={handleLayerSwitch}
-        />
+        >
+          {tildaInfraLayer && <TildaInfraLayerToggle />}
+        </BackgroundSwitcher>
       </div>
     </div>
   )

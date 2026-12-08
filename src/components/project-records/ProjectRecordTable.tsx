@@ -5,9 +5,11 @@ import { de } from "date-fns/locale"
 import { twJoin } from "tailwind-merge"
 import { SuperAdminLogData } from "@/src/components/core/components/AdminBox/SuperAdminLogData"
 import { Link } from "@/src/components/core/components/links/Link"
+import { SortableTableHeader } from "@/src/components/core/components/Table/SortableTableHeader"
 import {
   tableBodyClassName,
   tableCellClassName,
+  tableColumnTiers,
   tableFixedClassName,
   tableHeadCellClassName,
   tableHeadRowClassName,
@@ -21,9 +23,16 @@ import type {
   ProjectRecordsList,
   ProjectRecordsNeedsReviewList,
 } from "@/src/server/projectRecords/types"
+import {
+  PROJECT_RECORD_TABLE_DEFAULT_SORT,
+  type ProjectRecordTableSortColumn,
+} from "@/src/shared/projectRecords/searchSchemas"
+import { sortRows } from "@/src/shared/tableSort/sortRows"
+import type { TableSort } from "@/src/shared/tableSort/tableSort"
 import { ProjectRecordAssignedToPill } from "./ProjectRecordAssignedToPill"
 import { ProjectRecordEditingStateIndicator } from "./ProjectRecordEditingStateIndicator"
 import { useProjectRecordModal } from "./ProjectRecordModalHost"
+import { projectRecordSortValues } from "./projectRecordTableSort"
 import { ProjectRecordTagsList } from "./ProjectRecordTagsList"
 import { ProjectRecordVerknuepfungen } from "./ProjectRecordVerknuepfungen"
 import { createProjectRecordFilterUrl } from "./utils/filter/createFilterUrl"
@@ -34,9 +43,9 @@ const loggedInProjectRouteApi = getRouteApi("/_loggedInProjects/$projectSlug")
 const projectRecordTableColWidths = {
   editingState: "w-8",
   date: "w-24",
-  relations: "hidden @3xl:table-column",
-  tags: "hidden @xl:table-column",
-  assignedTo: "hidden @xl:table-column w-36",
+  relations: tableColumnTiers.from768.col,
+  tags: tableColumnTiers.from576.col,
+  assignedTo: `${tableColumnTiers.from576.col} w-36`,
   documents: "w-14 @4xl:w-24",
 } as const
 
@@ -46,18 +55,24 @@ export const ProjectRecordsTable = ({
   isTopicFilter,
   showRelationsColumn = false,
   withTopBorder = false,
+  sort,
+  onSortClick,
   onTopicClick,
   onAssigneeClick,
 }: {
-  projectRecords:
-    | ProjectRecordsList
-    | ProjectRecordsByAcquisitionArea
-    | ProjectRecordsBySubsubsection
-    | ProjectRecordsNeedsReviewList
+  projectRecords: (
+    | ProjectRecordsList[number]
+    | ProjectRecordsByAcquisitionArea[number]
+    | ProjectRecordsBySubsubsection[number]
+    | ProjectRecordsNeedsReviewList[number]
+  )[]
   highlightId?: number | null
   isTopicFilter?: boolean
   showRelationsColumn?: boolean
   withTopBorder?: boolean
+  // Without `sort`, rows keep the given order
+  sort?: TableSort<ProjectRecordTableSortColumn>
+  onSortClick?: (column: ProjectRecordTableSortColumn) => void
   onTopicClick?: (topic: string) => void
   onAssigneeClick?: (assigneeSearchText: string) => void
 }) => {
@@ -65,6 +80,10 @@ export const ProjectRecordsTable = ({
   const projectRecordModal = useProjectRecordModal()
 
   if (!projectRecords.length) return null
+
+  const sortedProjectRecords = sort
+    ? sortRows(projectRecords, projectRecordSortValues, sort, PROJECT_RECORD_TABLE_DEFAULT_SORT)
+    : projectRecords
 
   return (
     <>
@@ -85,33 +104,41 @@ export const ProjectRecordsTable = ({
                 <th scope="col" className={tableHeadCellClassName}>
                   <span className="sr-only">Status</span>
                 </th>
-                <th scope="col" className={tableHeadCellClassName}>
+                <SortableTableHeader column="date" sort={sort} onSortClick={onSortClick}>
                   Datum
-                </th>
-                <th scope="col" className={tableHeadCellClassName}>
+                </SortableTableHeader>
+                <SortableTableHeader column="title" sort={sort} onSortClick={onSortClick}>
                   Titel
-                </th>
+                </SortableTableHeader>
                 {showRelationsColumn && (
                   <th
                     scope="col"
-                    className={twJoin(tableHeadCellClassName, "hidden @3xl:table-cell")}
+                    className={twJoin(tableHeadCellClassName, tableColumnTiers.from768.cell)}
                   >
                     Verknüpfungen
                   </th>
                 )}
-                <th scope="col" className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}>
+                <th
+                  scope="col"
+                  className={twJoin(tableHeadCellClassName, tableColumnTiers.from576.cell)}
+                >
                   Tags
                 </th>
-                <th scope="col" className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}>
+                <SortableTableHeader
+                  column="assignedTo"
+                  sort={sort}
+                  onSortClick={onSortClick}
+                  className={twJoin(tableHeadCellClassName, tableColumnTiers.from576.cell)}
+                >
                   Zugewiesen
-                </th>
+                </SortableTableHeader>
                 <th scope="col" className={tableHeadCellClassName}>
                   <span className="sr-only">Anzahl</span>
                 </th>
               </tr>
             </thead>
             <tbody className={tableBodyClassName}>
-              {projectRecords.map((projectRecord) => {
+              {sortedProjectRecords.map((projectRecord) => {
                 const projectRecordTags = "tags" in projectRecord ? projectRecord.tags : []
                 const assignedTo = "assignedTo" in projectRecord ? projectRecord.assignedTo : null
                 const uploadCount =
@@ -193,7 +220,8 @@ export const ProjectRecordsTable = ({
                     {showRelationsColumn && (
                       <td
                         className={twJoin(
-                          "hidden align-top wrap-break-word hyphens-auto @3xl:table-cell",
+                          "align-top wrap-break-word hyphens-auto",
+                          tableColumnTiers.from768.cell,
                           tableCellClassName,
                         )}
                       >
@@ -209,7 +237,8 @@ export const ProjectRecordsTable = ({
                     )}
                     <td
                       className={twJoin(
-                        "hidden align-top wrap-anywhere hyphens-auto @xl:table-cell",
+                        "align-top wrap-anywhere hyphens-auto",
+                        tableColumnTiers.from576.cell,
                         tableCellClassName,
                       )}
                     >
@@ -222,7 +251,8 @@ export const ProjectRecordsTable = ({
                     </td>
                     <td
                       className={twJoin(
-                        "hidden min-w-0 align-top @xl:table-cell",
+                        "min-w-0 align-top",
+                        tableColumnTiers.from576.cell,
                         tableCellClassName,
                       )}
                     >

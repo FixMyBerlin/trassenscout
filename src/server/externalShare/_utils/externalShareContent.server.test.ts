@@ -28,10 +28,10 @@ const row = {
   subsection: { slug: "pa1", networkHierarchy: { title: "Radschnellweg" } },
   qualityLevel: null,
   manager: { id: 2, firstName: "Ada", lastName: "Lovelace", institution: null },
-  SubsubsectionStatus: { title: "In Planung" },
-  SubsubsectionTask: { title: "Neubau" },
-  SubsubsectionInfra: null,
-  SubsubsectionInfrastructureTypes: [{ title: "Radweg" }, { title: "Beleuchtung" }],
+  subsubsectionStatus: { title: "In Planung" },
+  subsubsectionTask: { title: "Neubau" },
+  subsubsectionInfra: null,
+  subsubsectionInfrastructureTypes: [{ title: "Radweg" }, { title: "Beleuchtung" }],
   specialFeatures: [{ title: "Denkmalschutz" }],
 }
 
@@ -75,7 +75,7 @@ describe("buildExternalShareGeojson", () => {
 
   test("keeps every column on a Maßnahme without values", async () => {
     mockDb.subsubsection.findMany.mockResolvedValue([
-      { ...row, SubsubsectionInfrastructureTypes: [], specialFeatures: [], widthExisting: null },
+      { ...row, subsubsectionInfrastructureTypes: [], specialFeatures: [], widthExisting: null },
     ])
     const { buildExternalShareGeojson } = await import("./externalShareContent.server")
 

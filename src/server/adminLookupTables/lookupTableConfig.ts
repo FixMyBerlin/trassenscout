@@ -95,7 +95,7 @@ export const lookupTableConfig: Record<LookupTable, LookupTableConfig> = {
     countForRow: (projectSlug, rowId) =>
       db.subsubsection.count({
         where: {
-          SubsubsectionInfrastructureTypes: { some: { id: rowId } },
+          subsubsectionInfrastructureTypes: { some: { id: rowId } },
           subsection: { project: { slug: projectSlug } },
         },
       }),

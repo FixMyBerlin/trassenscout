@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { Link } from "@/src/components/core/components/links/Link"
 import { shortTitle } from "@/src/components/core/components/text/titles"
 import { formatBerlinTime } from "@/src/components/core/utils/formatBerlinTime"
 import { useProjectRecordModal } from "@/src/components/project-records/ProjectRecordModalHost"
+import { projectsForCurrentUserQueryOptions } from "@/src/server/projects/projectsQueryOptions"
 
 export type SubsubsectionRelation = {
   slug: string
@@ -38,12 +40,30 @@ export function projectRecordRelationKey(projectRecord: ProjectRecordRelation) {
   return String(projectRecord.id)
 }
 
-function formatSubsubsectionRelationLinkText(subsubsection: SubsubsectionRelation) {
-  return shortTitle(subsubsection.slug)
+type SubsubsectionLabelOptions = { withSubsection?: boolean }
+
+/** The admin switch per project: Maßnahmen show their Planungsabschnitt next to the Kürzel. */
+export function useShowSubsection(projectSlug: string) {
+  const { data: projects } = useQuery(projectsForCurrentUserQueryOptions())
+  const project = projects?.find(({ slug }) => slug === projectSlug)
+  return project?.showSubsectionInRecordLinks ?? false
 }
 
-export function formatSubsubsectionRelationOptionLabel(subsubsection: SubsubsectionRelation) {
-  return `Maßnahme: ${shortTitle(subsubsection.slug)}`
+function formatSubsubsectionRelationLinkText(
+  subsubsection: SubsubsectionRelation,
+  options: SubsubsectionLabelOptions = {},
+) {
+  const kuerzel = shortTitle(subsubsection.slug)
+  if (!options.withSubsection) return kuerzel
+
+  return `${kuerzel} (${shortTitle(subsubsection.subsection.slug)})`
+}
+
+export function formatSubsubsectionRelationOptionLabel(
+  subsubsection: SubsubsectionRelation,
+  options: SubsubsectionLabelOptions = {},
+) {
+  return `Maßnahme: ${formatSubsubsectionRelationLinkText(subsubsection, options)}`
 }
 
 export function formatAcquisitionAreaRelationLinkText(acquisitionArea: AcquisitionAreaRelation) {
@@ -74,6 +94,8 @@ export function SubsubsectionRelationLink({
   projectSlug: string
   subsubsection: SubsubsectionRelation
 }) {
+  const withSubsection = useShowSubsection(projectSlug)
+
   return (
     <Link
       to="/$projectSlug/abschnitte/$subsectionSlug/fuehrung/$subsubsectionSlug"
@@ -84,7 +106,7 @@ export function SubsubsectionRelationLink({
       }}
       className={className}
     >
-      {children ?? formatSubsubsectionRelationLinkText(subsubsection)}
+      {children ?? formatSubsubsectionRelationLinkText(subsubsection, { withSubsection })}
     </Link>
   )
 }

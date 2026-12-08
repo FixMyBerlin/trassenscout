@@ -8,9 +8,11 @@ import { Link } from "@/src/components/core/components/links/Link"
 import { LinkMail } from "@/src/components/core/components/links/LinkMail"
 import { LinkTel } from "@/src/components/core/components/links/LinkTel"
 import { pageContentPaddingClassName } from "@/src/components/core/components/PageHeader/pageContentPadding"
+import { SortableTableHeader } from "@/src/components/core/components/Table/SortableTableHeader"
 import {
   tableBodyClassName,
   tableCellClassName,
+  tableColumnTiers,
   tableFixedClassName,
   tableHeadCellClassName,
   tableHeadRowClassName,
@@ -18,6 +20,7 @@ import {
 } from "@/src/components/core/components/Table/tableClasses"
 import { TableWrapper } from "@/src/components/core/components/Table/TableWrapper"
 import { shortTitle } from "@/src/components/core/components/text/titles"
+import { getFullname } from "@/src/components/core/users/getFullname"
 import { ProjectRecordTagsList } from "@/src/components/project-records/ProjectRecordTagsList"
 import type { Contact } from "@/src/server/contacts/types"
 import { projectBySlugQueryOptions } from "@/src/server/projects/projectsQueryOptions"
@@ -26,6 +29,9 @@ import {
   ContactTableFormSchema,
   contactTableFormDefaultValues,
 } from "@/src/shared/contacts/schemas"
+import type { ContactTableSortColumn } from "@/src/shared/contacts/searchSchemas"
+import { type SortValues, sortRows } from "@/src/shared/tableSort/sortRows"
+import type { TableSort } from "@/src/shared/tableSort/tableSort"
 import { useContactsModal } from "./ContactsModalHost"
 import { ContactTableDelete } from "./ContactTableDelete"
 
@@ -33,22 +39,35 @@ import { ContactTableDelete } from "./ContactTableDelete"
  * Column width classes for `table-fixed` layout. Adjust percentages here only.
  */
 const contactTableColWidths = {
-  name: "min-w-0 w-[40%] @xl:w-[18%]",
-  role: "hidden @xl:table-column @xl:w-[14%]",
-  phone: "w-[30%] @xl:w-[14%]",
-  email: "hidden @xl:table-column @xl:w-[20%]",
-  tags: "hidden @xl:table-column @xl:w-[20%]",
-  actions: "w-[30%] @xl:w-[14%]",
+  name: "min-w-0 w-[50%] @xl:w-[18%]",
+  role: `${tableColumnTiers.from1024.col} @xl:w-[14%]`,
+  phone: `${tableColumnTiers.from576.col} @xl:w-[14%]`,
+  email: `${tableColumnTiers.from1024.col} @xl:w-[20%]`,
+  tags: `${tableColumnTiers.from1024.col} @xl:w-[20%]`,
+  actions: "w-[50%] @xl:w-[14%]",
 } as const
+
+const contactSortValues: SortValues<Contact, ContactTableSortColumn> = {
+  name: (contact) => getFullname(contact),
+}
 
 type Props = {
   contacts: Contact[]
   currentUserEmail?: string | null
   onTagClick?: (tag: string) => void
   projectSlug: string
+  sort?: TableSort<ContactTableSortColumn>
+  onSortClick?: (column: ContactTableSortColumn) => void
 }
 
-export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSlug }: Props) => {
+export const ContactTable = ({
+  contacts,
+  currentUserEmail,
+  onTagClick,
+  projectSlug,
+  sort,
+  onSortClick,
+}: Props) => {
   const { data: project } = useSuspenseQuery(projectBySlugQueryOptions(projectSlug))
   const contactsModal = useContactsModal()
 
@@ -85,8 +104,8 @@ export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSl
       <form.AppField name="selectedContacts">
         {(field) => (
           <>
-            <TableWrapper>
-              <div className="@container w-full">
+            <TableWrapper className="@container">
+              <div className="w-full">
                 <table className={tableFixedClassName}>
                   <colgroup>
                     <col className={contactTableColWidths.name} />
@@ -98,27 +117,30 @@ export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSl
                   </colgroup>
                   <thead>
                     <tr className={tableHeadRowClassName}>
-                      <th scope="col" className={tableHeadCellClassName}>
+                      <SortableTableHeader column="name" sort={sort} onSortClick={onSortClick}>
                         Name
-                      </th>
+                      </SortableTableHeader>
                       <th
                         scope="col"
-                        className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}
+                        className={twJoin(tableHeadCellClassName, tableColumnTiers.from1024.cell)}
                       >
                         Position
                       </th>
-                      <th scope="col" className={tableHeadCellClassName}>
+                      <th
+                        scope="col"
+                        className={twJoin(tableHeadCellClassName, tableColumnTiers.from576.cell)}
+                      >
                         Telefon
                       </th>
                       <th
                         scope="col"
-                        className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}
+                        className={twJoin(tableHeadCellClassName, tableColumnTiers.from1024.cell)}
                       >
                         E-Mail
                       </th>
                       <th
                         scope="col"
-                        className={twJoin(tableHeadCellClassName, "hidden @xl:table-cell")}
+                        className={twJoin(tableHeadCellClassName, tableColumnTiers.from1024.cell)}
                       >
                         Tags
                       </th>
@@ -129,7 +151,7 @@ export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSl
                   </thead>
 
                   <tbody className={tableBodyClassName}>
-                    {contacts.map((contact) => (
+                    {sortRows(contacts, contactSortValues, sort).map((contact) => (
                       <tr key={contact.id} className={tableRowClassName}>
                         <td className={twJoin(tableCellClassName, "align-middle")}>
                           <Link
@@ -142,20 +164,26 @@ export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSl
                         </td>
                         <td
                           className={twJoin(
-                            "hidden align-middle wrap-break-word @xl:table-cell",
+                            "align-middle wrap-break-word",
+                            tableColumnTiers.from1024.cell,
                             tableCellClassName,
                           )}
                         >
                           {contact.role || "—"}
                         </td>
                         <td
-                          className={twJoin(tableCellClassName, "align-middle whitespace-nowrap")}
+                          className={twJoin(
+                            tableCellClassName,
+                            "align-middle whitespace-nowrap",
+                            tableColumnTiers.from576.cell,
+                          )}
                         >
                           {contact.phone ? <LinkTel>{contact.phone}</LinkTel> : "—"}
                         </td>
                         <td
                           className={twJoin(
-                            "hidden align-middle whitespace-nowrap @xl:table-cell",
+                            "align-middle whitespace-nowrap",
+                            tableColumnTiers.from1024.cell,
                             tableCellClassName,
                           )}
                         >
@@ -167,7 +195,8 @@ export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSl
                         </td>
                         <td
                           className={twJoin(
-                            "hidden align-middle @xl:table-cell",
+                            "align-middle",
+                            tableColumnTiers.from1024.cell,
                             tableCellClassName,
                           )}
                         >
@@ -178,10 +207,7 @@ export const ContactTable = ({ contacts, currentUserEmail, onTagClick, projectSl
                           />
                         </td>
                         <td
-                          className={twJoin(
-                            "align-middle text-sm font-medium whitespace-nowrap",
-                            tableCellClassName,
-                          )}
+                          className={twJoin("align-middle text-sm font-medium", tableCellClassName)}
                         >
                           <div className="flex flex-col items-end gap-1">
                             <field.MultiCheckbox

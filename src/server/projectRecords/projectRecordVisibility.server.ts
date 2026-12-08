@@ -1,5 +1,6 @@
 import {
   type MembershipRoleEnum,
+  ProjectRecordEditingState,
   ProjectRecordReviewState,
   ProjectRecordType,
 } from "@/src/prisma/generated/browser"
@@ -25,6 +26,15 @@ export const projectRecordTaskWhere = {
     projectRecordAuthorType: ProjectRecordType.SYSTEM,
     project: { aiEnabled: false },
   },
+}
+
+/** The dashboard Aufgaben tab's rule: assigned to me and still open. */
+export function myOpenTaskWhere(userId: number) {
+  return {
+    ...projectRecordTaskWhere,
+    assignedToId: userId,
+    editingState: ProjectRecordEditingState.PENDING,
+  }
 }
 
 export function projectRecordDetailVisibilityWhere(aiEnabled: boolean, canEdit: boolean) {

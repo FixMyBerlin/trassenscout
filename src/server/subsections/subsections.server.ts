@@ -72,7 +72,7 @@ export async function getSubsections(
     include: {
       operator: { select: { id: true, slug: true, title: true } },
       subsubsections: { select: { id: true } },
-      SubsectionStatus: { select: { slug: true, title: true, style: true } },
+      subsectionStatus: { select: { slug: true, title: true, style: true } },
     },
   })
 
@@ -104,7 +104,7 @@ export async function getSubsectionBySlug(
     include: {
       operator: { select: { id: true, slug: true, title: true } },
       subsubsections: { select: { id: true } },
-      SubsectionStatus: { select: { slug: true, title: true, style: true } },
+      subsectionStatus: { select: { slug: true, title: true, style: true } },
     },
   })
   if (!subsection) throw new NotFoundError()

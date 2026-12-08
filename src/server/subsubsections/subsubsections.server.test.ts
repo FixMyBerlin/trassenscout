@@ -77,7 +77,7 @@ describe("updateSubsubsection", () => {
       subsectionId: 10,
       managerId: null,
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
       subsection: { slug: "pa1" },
     })
   })
@@ -89,7 +89,7 @@ describe("updateSubsubsection", () => {
       subsectionId: 10,
       slug: "rf-1",
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
     })
     mockDb.subsubsection.update.mockResolvedValue({
       id: 1,
@@ -99,7 +99,7 @@ describe("updateSubsubsection", () => {
       createdById: 99,
       updatedById: 98,
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
       subsection: { slug: "pa1" },
     })
 
@@ -116,7 +116,7 @@ describe("updateSubsubsection", () => {
       subsectionId: 10,
       slug: "rf-1",
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
     })
 
     await updateSubsubsection(headers, baseInput)
@@ -133,7 +133,7 @@ describe("updateSubsubsection", () => {
       subsectionId: 10,
       slug: "rf-1",
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
     })
 
     await updateSubsubsection(headers, baseInput)
@@ -237,7 +237,7 @@ describe("updateSubsubsection", () => {
       subsectionId: 10,
       managerId: 8,
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
       subsection: { slug: "pa1" },
     })
 
@@ -263,7 +263,7 @@ describe("updateSubsubsection", () => {
       subsectionId: 10,
       managerId: 7,
       specialFeatures: [],
-      SubsubsectionInfrastructureTypes: [],
+      subsubsectionInfrastructureTypes: [],
       subsection: { slug: "pa1" },
     })
 

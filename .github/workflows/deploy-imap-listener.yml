@@ -30,7 +30,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: "AWS: Configure credentials"
         uses: aws-actions/configure-aws-credentials@v6
@@ -42,7 +42,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Build IMAP listener image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./imap-listener
           file: ./docker/imap-listener/Dockerfile

@@ -26,7 +26,10 @@ import {
   projectsForCurrentUserQueryOptions,
   projectsWithGeometryWithMembershipRoleQueryOptions,
 } from "@/src/server/projects/projectsQueryOptions"
-import { myBookmarkedSubsubsectionsQueryOptions } from "@/src/server/subsubsectionBookmarks/subsubsectionBookmarksQueryOptions"
+import {
+  myBookmarkedSubsubsectionsCountQueryOptions,
+  myBookmarkedSubsubsectionsQueryOptions,
+} from "@/src/server/subsubsectionBookmarks/subsubsectionBookmarksQueryOptions"
 import { mergeDashboardSearch } from "@/src/shared/dashboard/mergeDashboardSearch"
 import { dashboardFilterValues } from "@/src/shared/dashboard/searchSchemas"
 
@@ -37,9 +40,6 @@ export function PageDashboard() {
     projectsWithGeometryWithMembershipRoleQueryOptions(),
   )
   const { data: currentUserProjects } = useSuspenseQuery(projectsForCurrentUserQueryOptions())
-  const { data: bookmarkRows } = useSuspenseQuery(
-    myBookmarkedSubsubsectionsQueryOptions({ limit: DASHBOARD_BOOKMARKS_LIMIT }),
-  )
   const tabs = useDashboardTabs()
   const search = routeApi.useSearch()
   const navigate = useNavigate({ from: "/dashboard/" })
@@ -47,12 +47,23 @@ export function PageDashboard() {
   const isMapMode = viewMode === "map"
 
   const filter = dashboardFilterValues(search)
+  const { data: allBookmarkCount } = useSuspenseQuery(myBookmarkedSubsubsectionsCountQueryOptions())
+  const { data: bookmarkRows } = useSuspenseQuery(
+    myBookmarkedSubsubsectionsQueryOptions({
+      projectSlug: filter.projectSlug,
+      limit: DASHBOARD_BOOKMARKS_LIMIT,
+    }),
+  )
   const projects = filter.projectSlug
     ? allProjects.filter((project) => project.slug === filter.projectSlug)
     : allProjects
 
-  const showBookmarks = isMapMode && bookmarkRows.length > 0
-  const hasMultipleBookmarkProjects =
+  // Without a selected project the list decides, so a stale count can't show the project message.
+  const showBookmarks =
+    isMapMode && (bookmarkRows.length > 0 || (Boolean(filter.projectSlug) && allBookmarkCount > 0))
+  // With a project selected, every row is from that project.
+  const showBookmarkProject =
+    !filter.projectSlug &&
     currentUserProjects.filter((project) => project.bookmarksEnabled).length > 1
 
   const header = (
@@ -108,10 +119,7 @@ export function PageDashboard() {
               asideSide="end"
               asideClassName="max-h-1/2 lg:max-h-none"
               aside={
-                <DashboardBookmarksAside
-                  rows={bookmarkRows}
-                  showProject={hasMultipleBookmarkProjects}
-                />
+                <DashboardBookmarksAside rows={bookmarkRows} showProject={showBookmarkProject} />
               }
               map={map}
             />

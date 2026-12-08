@@ -6,6 +6,7 @@ import {
   SetSubsubsectionBookmarkSchema,
 } from "./subsubsectionBookmarks.inputSchemas"
 import {
+  countMyBookmarkedSubsubsections,
   getMyBookmarkedSubsubsections,
   getSubsubsectionBookmark,
   setSubsubsectionBookmark,
@@ -14,6 +15,10 @@ import {
 export const getMyBookmarkedSubsubsectionsFn = createServerFn({ method: "GET" })
   .validator(GetMyBookmarkedSubsubsectionsSchema)
   .handler(({ data }) => getMyBookmarkedSubsubsections(getRequestHeaders(), data))
+
+export const countMyBookmarkedSubsubsectionsFn = createServerFn({ method: "GET" }).handler(() =>
+  countMyBookmarkedSubsubsections(getRequestHeaders()),
+)
 
 export const getSubsubsectionBookmarkFn = createServerFn({ method: "GET" })
   .validator(GetSubsubsectionBookmarkSchema)

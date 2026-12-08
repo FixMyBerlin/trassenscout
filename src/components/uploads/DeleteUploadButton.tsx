@@ -5,7 +5,11 @@ import { linkIcons } from "@/src/components/core/components/links/Link"
 import { linkStyles } from "@/src/components/core/components/links/styles"
 import { deleteUploadFn } from "@/src/server/uploads/uploads.functions"
 import { type UploadLinks, uploadDeletionConfirmMessage } from "./uploadDeletionConfirmMessage"
-import { invalidateAfterUploadChange, markUploadDeletedInCache } from "./uploadQueryCache"
+import {
+  invalidateAfterUploadChange,
+  markUploadDeletedInCache,
+  restoreUploadInCache,
+} from "./uploadQueryCache"
 
 type Props = {
   projectSlug: string
@@ -31,6 +35,7 @@ export const DeleteUploadButton = ({
   const queryClient = useQueryClient()
   const deleteUploadMutation = useMutation({
     mutationFn: deleteUploadFn,
+    onError: () => void restoreUploadInCache(queryClient, projectSlug, uploadId),
   })
 
   const handleDelete = async () => {

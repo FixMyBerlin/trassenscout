@@ -21,10 +21,10 @@ const subsubsectionExportInclude = {
       networkHierarchy: { select: { title: true } },
     },
   },
-  SubsubsectionTask: { select: { title: true } },
-  SubsubsectionStatus: { select: { title: true } },
-  SubsubsectionInfra: { select: { title: true } },
-  SubsubsectionInfrastructureTypes: { select: { title: true } },
+  subsubsectionTask: { select: { title: true } },
+  subsubsectionStatus: { select: { title: true } },
+  subsubsectionInfra: { select: { title: true } },
+  subsubsectionInfrastructureTypes: { select: { title: true } },
 } satisfies Prisma.SubsubsectionInclude
 
 export type SubsubsectionExportRow = Prisma.SubsubsectionGetPayload<{
@@ -44,11 +44,11 @@ function getExportColumns(projectSlug: string, redactionContext: UserRedactionCo
     },
     status: {
       title: "Status",
-      value: (s: SubsubsectionExportRow) => s.SubsubsectionStatus?.title || "",
+      value: (s: SubsubsectionExportRow) => s.subsubsectionStatus?.title || "",
     },
     eintragstyp: {
       title: "Maßnahmentyp",
-      value: (s: SubsubsectionExportRow) => s.SubsubsectionTask?.title || "",
+      value: (s: SubsubsectionExportRow) => s.subsubsectionTask?.title || "",
     },
     ausbaustandard: {
       title: "Ausbaustandard",
@@ -83,12 +83,12 @@ function getExportColumns(projectSlug: string, redactionContext: UserRedactionCo
     },
     fuehrungsform: {
       title: "Führungsform",
-      value: (s: SubsubsectionExportRow) => s.SubsubsectionInfra?.title || "",
+      value: (s: SubsubsectionExportRow) => s.subsubsectionInfra?.title || "",
     },
     foerdergegenstand: {
       title: "Fördergegenstand",
       value: (s: SubsubsectionExportRow) =>
-        s.SubsubsectionInfrastructureTypes.map((type) => type.title).join(", "),
+        s.subsubsectionInfrastructureTypes.map((type) => type.title).join(", "),
     },
     lage: {
       title: "Lage",

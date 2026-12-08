@@ -14,7 +14,10 @@ import {
   serializeProjectUser,
   type UserRedactionContext,
 } from "@/src/server/memberships/redactFormerProjectMemberUser.server"
-import { projectRecordListVisibilityWhere } from "@/src/server/projectRecords/projectRecordVisibility.server"
+import {
+  myOpenTaskWhere,
+  projectRecordListVisibilityWhere,
+} from "@/src/server/projectRecords/projectRecordVisibility.server"
 import { addSubsubsectionBookmarks } from "@/src/server/subsubsectionBookmarks/recordSubsubsectionActivity.server"
 import { connectIds, idsFromFormValue, setIds } from "@/src/shared/prisma/connectIds"
 import {
@@ -42,10 +45,10 @@ const subsubsectionListInclude = {
   manager: { select: { id: true, firstName: true, lastName: true } },
   subsection: { select: { id: true, slug: true } },
   qualityLevel: { select: { title: true, slug: true, url: true } },
-  SubsubsectionTask: { select: { title: true } },
-  SubsubsectionInfrastructureTypes: { select: { id: true, title: true, slug: true } },
-  SubsubsectionStatus: { select: { title: true, slug: true, style: true } },
-  SubsubsectionInfra: { select: { title: true, slug: true } },
+  subsubsectionTask: { select: { title: true } },
+  subsubsectionInfrastructureTypes: { select: { id: true, title: true, slug: true } },
+  subsubsectionStatus: { select: { title: true, slug: true, style: true } },
+  subsubsectionInfra: { select: { title: true, slug: true } },
   specialFeatures: { select: { id: true, title: true } },
 } as const
 
@@ -68,6 +71,8 @@ export type SubsubsectionListRow = SubsubsectionListRowBase & {
   uploadCount: number
   /** Protokolle the current user sees in the Maßnahme's Protokoll list. */
   projectRecordCount: number
+  /** The current user's open Aufgaben there, as in the dashboard Aufgaben tab. */
+  openTaskCount: number
 }
 
 const subsubsectionDetailInclude = {
@@ -192,7 +197,7 @@ function subsubsectionData(input: SubsubsectionInput, extraFields: Prisma.InputJ
     ...geometryData(data),
     extraFields,
     specialFeatures: connectIds(idsFromFormValue(specialFeatures)),
-    SubsubsectionInfrastructureTypes: connectIds(
+    subsubsectionInfrastructureTypes: connectIds(
       idsFromFormValue(subsubsectionInfrastructureTypeIds),
     ),
   }
@@ -211,7 +216,7 @@ function subsubsectionUpdateData(input: SubsubsectionInput, extraFields: Prisma.
     ...geometryData(data),
     extraFields,
     specialFeatures: setIds(idsFromFormValue(specialFeatures)),
-    SubsubsectionInfrastructureTypes: setIds(idsFromFormValue(subsubsectionInfrastructureTypeIds)),
+    subsubsectionInfrastructureTypes: setIds(idsFromFormValue(subsubsectionInfrastructureTypeIds)),
   }
 }
 
@@ -230,6 +235,7 @@ export type ProjectRecordVisibilityScope = {
 export async function countVisibleProjectRecordsBySubsubsection(
   subsubsectionIds: number[],
   scopes: ProjectRecordVisibilityScope[],
+  where?: Prisma.ProjectRecordWhereInput,
 ) {
   const counts = new Map<number, number>()
   if (subsubsectionIds.length === 0 || scopes.length === 0) return counts
@@ -247,6 +253,7 @@ export async function countVisibleProjectRecordsBySubsubsection(
             { subsubsections: { some: { id: { in: subsubsectionIds } } } },
           ],
         },
+        ...(where ? [where] : []),
       ],
     },
     select: {
@@ -279,9 +286,11 @@ export function mapSubsubsectionListRows<Row extends SubsubsectionListQueryRow>(
   {
     redactionContextFor,
     projectRecordCounts,
+    openTaskCounts,
   }: {
     redactionContextFor: (row: Row) => UserRedactionContext
     projectRecordCounts: Map<number, number>
+    openTaskCounts: Map<number, number>
   },
 ): SubsubsectionListRow[] {
   return rows.map((row) => {
@@ -295,6 +304,7 @@ export function mapSubsubsectionListRows<Row extends SubsubsectionListQueryRow>(
       managerId: formerMemberFk(row.managerId, redactionContext),
       uploadCount: _count.uploads,
       projectRecordCount: projectRecordCounts.get(row.id) ?? 0,
+      openTaskCount: openTaskCounts.get(row.id) ?? 0,
     }
   })
 }
@@ -322,14 +332,21 @@ export async function getSubsubsections(
     loadUserRedactionContext(projectId, session.role, Number(session.userId)),
     db.project.findUnique({ where: { id: projectId }, select: { aiEnabled: true } }),
   ])
-  const projectRecordCounts = await countVisibleProjectRecordsBySubsubsection(
-    subsubsections.map(({ id }) => id),
-    [{ projectId, aiEnabled: project?.aiEnabled ?? false, membershipRole }],
-  )
+  const subsubsectionIds = subsubsections.map(({ id }) => id)
+  const scopes = [{ projectId, aiEnabled: project?.aiEnabled ?? false, membershipRole }]
+  const [projectRecordCounts, openTaskCounts] = await Promise.all([
+    countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes),
+    countVisibleProjectRecordsBySubsubsection(
+      subsubsectionIds,
+      scopes,
+      myOpenTaskWhere(Number(session.userId)),
+    ),
+  ])
 
   return mapSubsubsectionListRows(subsubsections, {
     redactionContextFor: () => redactionContext,
     projectRecordCounts,
+    openTaskCounts,
   })
 }
 
@@ -529,7 +546,7 @@ export async function updateSubsubsection(
     include: {
       subsection: { select: { slug: true } },
       specialFeatures: { select: { id: true } },
-      SubsubsectionInfrastructureTypes: { select: { id: true } },
+      subsubsectionInfrastructureTypes: { select: { id: true } },
       manager: subsubsectionListInclude.manager,
     },
   })

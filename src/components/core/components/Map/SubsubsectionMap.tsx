@@ -13,6 +13,7 @@ import {
 import {
   SUBSUBSECTION_CLUSTER_INTERACTIVE_LAYER_IDS,
   SUBSUBSECTION_CLUSTER_MAX_ZOOM,
+  SUBSUBSECTION_CLUSTER_RADIUS_PX,
   SUBSUBSECTION_CLUSTER_SOURCE_ID,
   SubsubsectionClustersLayer,
 } from "./layers/SubsubsectionClustersLayer"
@@ -23,17 +24,42 @@ import type { SubsubsectionMapEntity as SubsubsectionWithPosition } from "./mapE
 import { MapFooter } from "./MapFooter"
 import { SUBSECTION_LABEL_MIN_ZOOM } from "./markers/SubsectionMarkers"
 import { SubsubsectionMarkers } from "./markers/SubsubsectionMarkers"
+import { type SpreadItem, SubsubsectionSpreadMarkers } from "./markers/SubsubsectionSpreadMarkers"
 import { getStaticOverlayForProject } from "./staticOverlay/getStaticOverlayForProject"
 import { subsectionLegendConfig } from "./SubsectionSubsubsectionMap.legendConfig"
+import { TildaInfraLegend } from "./tildaInfra/TildaInfraLegend"
 import { geometriesBbox } from "./utils/bboxHelpers"
 import { getLabelPosition } from "./utils/getLabelPosition"
 import { getSubsectionFeatures } from "./utils/getSubsectionFeatures"
 import { getSubsubsectionFeatures } from "./utils/getSubsubsectionFeatures"
 import { mergeFeatureCollections } from "./utils/mergeFeatureCollections"
+import { type SpreadGroup, spreadNearbyPoints } from "./utils/spreadNearbyPoints"
 
 const MAP_ID = "mainMap"
 
 const FIT_BOUNDS_MAX_ZOOM = 17
+// Past the last cluster zoom, points still too close to tell apart are spread out instead.
+const SPREAD_MIN_ZOOM = SUBSUBSECTION_CLUSTER_MAX_ZOOM + 1
+
+// On a Maßnahme page everything except the selected one and the points spread with it steps back.
+const getDimmedSlugs = (
+  subsubsections: SubsubsectionWithPosition[],
+  selectedSlug: string | undefined,
+  selectedSpreadGroup: SpreadGroup<SpreadItem> | undefined,
+) =>
+  new Set(
+    selectedSlug
+      ? subsubsections
+          .map((subsub) => subsub.slug)
+          .filter(
+            (slug) =>
+              slug !== selectedSlug &&
+              !selectedSpreadGroup?.members.some(
+                (member) => member.item.subsubsection.slug === slug,
+              ),
+          )
+      : [],
+  )
 
 const canClusterSubsubsections = (subsubsections: SubsubsectionWithPosition[]) =>
   subsubsections.length > 0 &&
@@ -63,8 +89,7 @@ export const SubsubsectionMap = ({
   const navigate = useNavigate()
   const { mainMap } = useMap()
   const mapLoaded = useMapLoaded(MAP_ID)
-  const [dotMode, setDotMode] = useState<boolean | null>(null)
-  const [clusterZoomActive, setClusterZoomActive] = useState<boolean | null>(null)
+  const [zoom, setZoom] = useState<number | null>(null)
   // Slugs of points the cluster engine currently leaves ungrouped. Those render
   // as DOM markers (styled tooltip); grouped points stay as cluster blobs.
   const [unclusteredSlugs, setUnclusteredSlugs] = useState<Set<string>>(() => new Set())
@@ -72,9 +97,12 @@ export const SubsubsectionMap = ({
   const filteredSubsubsections = subsubsections.filter(
     (subsub) => subsub.subsectionId === selectedSubsection.id,
   )
+  const dotMode = zoom === null ? null : zoom < SUBSECTION_LABEL_MIN_ZOOM
+  const spreadZoom = zoom !== null && zoom >= SPREAD_MIN_ZOOM ? zoom : null
   const clusterMode =
     clusterSubsubsections &&
-    clusterZoomActive === true &&
+    zoom !== null &&
+    spreadZoom === null &&
     canClusterSubsubsections(filteredSubsubsections)
 
   type HandleSelectProps = {
@@ -158,15 +186,12 @@ export const SubsubsectionMap = ({
     }
   }
 
-  const handleZoomEnd: NonNullable<MapProps["onZoomEnd"]> = (event) => {
-    setDotMode(event.viewState.zoom < SUBSECTION_LABEL_MIN_ZOOM)
-    setClusterZoomActive(event.viewState.zoom <= SUBSUBSECTION_CLUSTER_MAX_ZOOM)
+  const handleMoveEnd: NonNullable<MapProps["onMoveEnd"]> = (event) => {
+    setZoom(event.viewState.zoom)
   }
 
   const handleLoad: NonNullable<MapProps["onLoad"]> = (event) => {
-    const zoom = event.target.getZoom()
-    setDotMode(zoom < SUBSECTION_LABEL_MIN_ZOOM)
-    setClusterZoomActive(zoom <= SUBSUBSECTION_CLUSTER_MAX_ZOOM)
+    setZoom(event.target.getZoom())
   }
 
   // Track which points the cluster engine leaves ungrouped at the current view,
@@ -248,13 +273,41 @@ export const SubsubsectionMap = ({
 
   const {
     lines: subsubsectionLines,
-    points: subsubsectionPoints,
+    points: allSubsubsectionPoints,
     polygons: subsubsectionPolygons,
     lineEndPoints: subsubsectionLineEndPoints,
   } = getSubsubsectionFeatures({
     subsubsections: filteredSubsubsections,
     selectedSubsubsectionSlug: selectedSubsubsectionSlug ?? null,
   })
+
+  const spreadItems: SpreadItem[] = filteredSubsubsections.flatMap((subsubsection) =>
+    subsubsection.geometry.type === "Point"
+      ? [{ subsubsection, position: subsubsection.geometry.coordinates as [number, number] }]
+      : [],
+  )
+  const spreadGroups =
+    spreadZoom === null
+      ? []
+      : spreadNearbyPoints(spreadItems, spreadZoom, SUBSUBSECTION_CLUSTER_RADIUS_PX)
+  const isSpread = (slug: string) =>
+    spreadGroups.some((group) =>
+      group.members.some((member) => member.item.subsubsection.slug === slug),
+    )
+  const selectedSpreadGroup = spreadGroups.find((group) =>
+    group.members.some((member) => member.item.subsubsection.slug === selectedSubsubsectionSlug),
+  )
+  const dimmedSlugs = getDimmedSlugs(
+    filteredSubsubsections,
+    selectedSubsubsectionSlug,
+    selectedSpreadGroup,
+  )
+
+  const subsubsectionPoints = featureCollection(
+    allSubsubsectionPoints.features.filter(
+      (feature) => !isSpread(feature.properties.subsubsectionSlug),
+    ),
+  )
 
   // Merge lines, polygons, and points into unified features
   const unifiedSubsubsectionFeatures = mergeFeatureCollections(
@@ -263,13 +316,15 @@ export const SubsubsectionMap = ({
     subsubsectionPoints,
   )
 
-  const clusterMarkerSubsubsections = clusterMode
-    ? filteredSubsubsections.filter((subsub) => unclusteredSlugs.has(subsub.slug))
-    : filteredSubsubsections
+  const markerSubsubsections = (
+    clusterMode
+      ? filteredSubsubsections.filter((subsub) => unclusteredSlugs.has(subsub.slug))
+      : filteredSubsubsections
+  ).filter((subsub) => !isSpread(subsub.slug))
 
-  // Set selected state via setFeatureState when selection changes
+  // Set selected and dimmed state via setFeatureState when selection changes
   useEffect(
-    function synchronizeSelectedSubsubsectionFeatureState() {
+    function synchronizeSelectionFeatureState() {
       if (!mainMap || !mapLoaded || clusterMode) return
 
       const map = mainMap.getMap()
@@ -280,13 +335,16 @@ export const SubsubsectionMap = ({
       const hasEndPointsSource = Boolean(map.getSource(endPointsSourceId))
       const lineEndPointFeatures = subsubsectionLineEndPoints.features
 
-      // Reset all selected states first
+      // Reset all selected states first, applying dimmed in the same pass
       // All features in BaseMap are subsubsections (subsection features are handled by hulls)
       if (hasUnifiedSource && unifiedSubsubsectionFeatures) {
         unifiedSubsubsectionFeatures.features.forEach((f) => {
           const featureId = f.properties?.featureId
           if (featureId) {
-            map.setFeatureState({ source: unifiedSourceId, id: featureId }, { selected: false })
+            map.setFeatureState(
+              { source: unifiedSourceId, id: featureId },
+              { selected: false, dimmed: dimmedSlugs.has(f.properties?.subsubsectionSlug ?? "") },
+            )
           }
         })
       }
@@ -332,6 +390,7 @@ export const SubsubsectionMap = ({
       mapLoaded,
       clusterMode,
       selectedSubsubsectionSlug,
+      dimmedSlugs,
       unifiedSubsubsectionFeatures,
       subsubsectionLineEndPoints,
     ],
@@ -359,8 +418,9 @@ export const SubsubsectionMap = ({
         selectableLayerIdSuffix="_subsubsection"
         colorSchema="subsubsection"
         staticOverlay={getStaticOverlayForProject(projectSlug)}
+        tildaInfraLayer="interactive"
         onLoad={handleLoad}
-        onZoomEnd={handleZoomEnd}
+        onMoveEnd={handleMoveEnd}
         onIdle={handleIdle}
         classHeight={classHeight}
       >
@@ -373,14 +433,24 @@ export const SubsubsectionMap = ({
         {/* In cluster mode, only ungrouped points get a DOM marker (grouped ones
             are cluster blobs); dotMode is forced off so the tooltip is shown. */}
         <SubsubsectionMarkers
-          subsubsections={clusterMarkerSubsubsections}
+          subsubsections={markerSubsubsections}
           dotMode={clusterMode ? false : dotMode}
           pageSubsectionSlug={pageSubsectionSlug}
           selectedSubsubsectionSlug={selectedSubsubsectionSlug}
+          dimmedSlugs={dimmedSlugs}
+          onSelect={handleSelect}
+        />
+        <SubsubsectionSpreadMarkers
+          groups={spreadGroups}
+          pageSubsectionSlug={pageSubsectionSlug}
+          selectedSubsubsectionSlug={selectedSubsubsectionSlug}
+          dimmedSlugs={dimmedSlugs}
           onSelect={handleSelect}
         />
       </BaseMap>
-      <MapFooter legendItemsConfig={subsectionLegendConfig} pinned={Boolean(classHeight)} />
+      <MapFooter legendItemsConfig={subsectionLegendConfig} pinned={Boolean(classHeight)}>
+        <TildaInfraLegend mapId={MAP_ID} />
+      </MapFooter>
     </div>
   )
 }

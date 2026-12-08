@@ -5,6 +5,7 @@ import {
   ChartBarIcon,
   CommandLineIcon,
   DocumentTextIcon,
+  LinkIcon,
   MapIcon,
   ShareIcon,
   SparklesIcon,
@@ -107,6 +108,15 @@ const projectFeatureColumns: ProjectFeatureColumn[] = [
       enabled
         ? "Lesezeichen (Meine Maßnahmen) ausschalten"
         : "Lesezeichen (Meine Maßnahmen) einschalten",
+  },
+  {
+    key: "showSubsectionInRecordLinks",
+    header: "PA bei Maß\u00ADnahmen",
+    icon: <LinkIcon className="size-4" aria-hidden />,
+    label: (enabled) =>
+      enabled
+        ? "Planungsabschnitt neben dem Kürzel von Maßnahmen ausblenden"
+        : "Planungsabschnitt neben dem Kürzel von Maßnahmen einblenden (Auswahllisten und Verknüpfungen)",
   },
   {
     key: "evaluationsEnabled",

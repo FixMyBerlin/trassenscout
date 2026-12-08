@@ -31,7 +31,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: "AWS: Configure credentials"
         uses: aws-actions/configure-aws-credentials@v6
@@ -46,7 +46,7 @@ jobs:
         run: aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin ${{ vars.ECR_REGISTRY }}
 
       - name: Build and push app image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           # Path context: use the checked-out tree so .dockerignore applies the same way as locally.
           context: .

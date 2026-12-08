@@ -49,7 +49,7 @@ export const subsubsectionLogSnapshotSelect = {
   subsubsectionInfraId: true,
   extraFields: true,
   specialFeatures: { select: { id: true } },
-  SubsubsectionInfrastructureTypes: { select: { id: true } },
+  subsubsectionInfrastructureTypes: { select: { id: true } },
 } as const
 
 export function subsubsectionLogSnapshot(subsubsection: {
@@ -95,7 +95,7 @@ export function subsubsectionLogSnapshot(subsubsection: {
   subsubsectionInfraId: number | null
   extraFields: Prisma.JsonValue
   specialFeatures: { id: number }[]
-  SubsubsectionInfrastructureTypes: { id: number }[]
+  subsubsectionInfrastructureTypes: { id: number }[]
 }) {
   return {
     slug: subsubsection.slug,
@@ -140,6 +140,6 @@ export function subsubsectionLogSnapshot(subsubsection: {
     subsubsectionInfraId: subsubsection.subsubsectionInfraId,
     extraFields: subsubsection.extraFields,
     specialFeatureIds: relationIds(subsubsection.specialFeatures),
-    subsubsectionInfrastructureTypeIds: relationIds(subsubsection.SubsubsectionInfrastructureTypes),
+    subsubsectionInfrastructureTypeIds: relationIds(subsubsection.subsubsectionInfrastructureTypes),
   }
 }

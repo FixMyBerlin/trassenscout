@@ -16,21 +16,21 @@ const subsubsections = [
     slug: "rf-1",
     subTitle: null,
     description: "Neue Querung am Marktplatz",
-    SubsubsectionTask: { title: "Radweg" },
+    subsubsectionTask: { title: "Radweg" },
   },
   {
     id: 2,
     slug: "2024-017",
     subTitle: "Ortsdurchfahrt Süd",
     description: null,
-    SubsubsectionTask: null,
+    subsubsectionTask: null,
   },
   {
     id: 3,
     slug: "sf-3",
     subTitle: null,
     description: null,
-    SubsubsectionTask: { title: "Fahrradstraße" },
+    subsubsectionTask: { title: "Fahrradstraße" },
   },
 ]
 
@@ -168,7 +168,7 @@ const projectSubsubsections = [
 ].map((subsubsection) => ({
   ...subsubsection,
   subTitle: null,
-  SubsubsectionTask: null,
+  subsubsectionTask: null,
   subsection: {
     slug: projectSubsections.find(({ id }) => id === subsubsection.subsectionId)?.slug ?? "",
   },
