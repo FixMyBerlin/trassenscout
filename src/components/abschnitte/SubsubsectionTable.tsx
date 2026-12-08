@@ -31,32 +31,36 @@ import { useTryRouteParam } from "@/src/components/core/routes/useTryRouteParam"
 import { getFullname } from "@/src/components/core/users/getFullname"
 import { formatBerlinTime } from "@/src/components/core/utils/formatBerlinTime"
 import { normalizeSearchterm } from "@/src/components/core/utils/normalizeSearchterm"
+import { OpenTaskCount } from "@/src/components/dashboard/OpenTaskCount"
 import type { ProjectUserDto } from "@/src/server/memberships/redactFormerProjectMemberUser.server"
 import type { SubsubsectionListRow } from "@/src/server/subsubsections/subsubsections.server"
 import type { SubsubsectionTableSortColumn } from "@/src/shared/subsubsections/searchSchemas"
 import type { TableSort } from "@/src/shared/tableSort/tableSort"
 
-// Titel has no width: it takes what the fixed columns leave and wraps.
+// Titel takes what the others leave; from a 1280px table they grow in % like other list tables.
 const subsubsectionTableColWidths = {
-  slug: "w-28",
-  project: "w-24",
+  slug: "w-28 @7xl:w-[12%]",
+  project: "w-24 @7xl:w-[9%]",
   geometry: "w-10",
-  lastActivity: "w-32 @xl:w-44 @2xl:w-52",
-  counts: "w-14 @4xl:w-24",
+  lastActivity: "w-32 @xl:w-44 @2xl:w-52 @7xl:w-[17%]",
+  openTasks: "w-28 @7xl:w-[10%]",
+  counts: "w-14 @4xl:w-24 @7xl:w-[8%]",
 } as const
 
 export type SubsubsectionTableRow = SubsubsectionListRow & {
   project: { slug: string }
   /** Only the "Meine Maßnahmen" list sends who last edited the Maßnahme. */
   updatedBy?: ProjectUserDto | null
+  /** Only the "Meine Maßnahmen" list counts my open Aufgaben. */
+  openTaskCount?: number
 }
 
 type Props = {
   /** Rendered in the given order unless `sort` is set. */
   rows: SubsubsectionTableRow[]
   showProject?: boolean
-  /** Short list beside the dashboard map: no Geometrietyp and no "Zuletzt bearbeitet". */
-  compact?: boolean
+  showOpenTasks?: boolean
+  darkTitles?: boolean
   /**
    * When false, table is readable only (map-mode screen-reader list): no row navigation,
    * and TableWrapper scroll is off so Firefox does not Tab into the hidden table. Default true.
@@ -86,7 +90,8 @@ function groupBySubsectionSlug(rows: SubsubsectionTableRow[]) {
 export const SubsubsectionTable = ({
   rows,
   showProject = false,
-  compact = false,
+  showOpenTasks = false,
+  darkTitles = false,
   interactive = true,
   searchterm,
   subsectionGroups,
@@ -103,8 +108,8 @@ export const SubsubsectionTable = ({
   const currentSubsubsectionSlug = useTryRouteParam("subsubsectionSlug")
   // Full Titel while searching, so a match late in a long Titel stays visible
   const clampTitle = !normalizeSearchterm(searchterm ?? "")
-  // The compact box, the grouped search and the screen-reader copy keep every column
-  const tiers = compact || subsectionGroups || !interactive ? undefined : tableColumnTiers
+  // The grouped search and the screen-reader copy keep every column
+  const tiers = subsectionGroups || !interactive ? undefined : tableColumnTiers
 
   const renderRow = (row: SubsubsectionTableRow) => {
     const snippet = hiddenMatchSnippet(row, searchterm ?? "")
@@ -152,23 +157,21 @@ export const SubsubsectionTable = ({
             <SubsubsectionIcon slug={row.slug} />
           )}
         </td>
-        {!compact && (
-          <td className={twJoin(tableCellClassName, "px-1.5 align-top", tiers?.from576.cell)}>
-            <div className="flex h-9 items-center justify-center">
-              {row.type ? (
-                <Tooltip content={GEOMETRY_TYPE_TOOLTIPS[row.type]}>
-                  <LegendIcon
-                    iconId={getIconIdForSubsubsection(row.type, row.subsubsectionStatus?.style)}
-                  />
-                </Tooltip>
-              ) : (
-                <Tooltip content="Ohne Geometrie">
-                  <span className="text-gray-400">—</span>
-                </Tooltip>
-              )}
-            </div>
-          </td>
-        )}
+        <td className={twJoin(tableCellClassName, "px-1.5 align-top", tiers?.from576.cell)}>
+          <div className="flex h-9 items-center justify-center">
+            {row.type ? (
+              <Tooltip content={GEOMETRY_TYPE_TOOLTIPS[row.type]}>
+                <LegendIcon
+                  iconId={getIconIdForSubsubsection(row.type, row.subsubsectionStatus?.style)}
+                />
+              </Tooltip>
+            ) : (
+              <Tooltip content="Ohne Geometrie">
+                <span className="text-gray-400">—</span>
+              </Tooltip>
+            )}
+          </div>
+        </td>
         {showProject && (
           <td
             className={twJoin(
@@ -180,19 +183,19 @@ export const SubsubsectionTable = ({
             {shortTitle(row.project.slug)}
           </td>
         )}
-        {!compact && (
-          <td className={twJoin(tableCellClassName, "align-top")}>
-            {formatBerlinTime(row.updatedAt, "dd.MM.yyyy, HH:mm")}
-            {row.updatedBy ? (
-              <div className="text-xs text-gray-500">{getFullname(row.updatedBy)}</div>
-            ) : null}
-          </td>
-        )}
+        <td className={twJoin(tableCellClassName, "align-top")}>
+          {formatBerlinTime(row.updatedAt, "dd.MM.yyyy, HH:mm")}
+          {row.updatedBy ? (
+            <div className="text-xs text-gray-500">{getFullname(row.updatedBy)}</div>
+          ) : null}
+        </td>
         <td
           className={twJoin(
             tableCellClassName,
             "align-top font-medium wrap-break-word hyphens-auto",
-            interactive ? "text-blue-500 group-hover:text-blue-800" : "text-gray-900",
+            interactive && !darkTitles
+              ? "text-blue-500 group-hover:text-blue-800"
+              : "text-gray-900",
           )}
         >
           {row.subTitle ? (
@@ -206,6 +209,17 @@ export const SubsubsectionTable = ({
             </div>
           ) : null}
         </td>
+        {showOpenTasks && (
+          <td
+            className={twJoin(
+              tableCellClassName,
+              "align-top whitespace-nowrap",
+              tiers?.from1024.cell,
+            )}
+          >
+            <OpenTaskCount count={row.openTaskCount ?? 0} />
+          </td>
+        )}
         <td className={twJoin(tableCellClassName, "pl-0 align-top", tiers?.from576.cell)}>
           <div className="flex flex-col items-end justify-end gap-1 text-xs tabular-nums @4xl:flex-row @4xl:items-center @4xl:gap-3">
             <span className="flex items-center gap-1">
@@ -231,14 +245,17 @@ export const SubsubsectionTable = ({
           <table className={tableFixedClassName}>
             <colgroup>
               <col className={subsubsectionTableColWidths.slug} />
-              {!compact && (
-                <col className={twJoin(subsubsectionTableColWidths.geometry, tiers?.from576.col)} />
-              )}
+              <col className={twJoin(subsubsectionTableColWidths.geometry, tiers?.from576.col)} />
               {showProject && (
                 <col className={twJoin(subsubsectionTableColWidths.project, tiers?.from768.col)} />
               )}
-              {!compact && <col className={subsubsectionTableColWidths.lastActivity} />}
+              <col className={subsubsectionTableColWidths.lastActivity} />
               <col />
+              {showOpenTasks && (
+                <col
+                  className={twJoin(subsubsectionTableColWidths.openTasks, tiers?.from1024.col)}
+                />
+              )}
               <col className={twJoin(subsubsectionTableColWidths.counts, tiers?.from576.col)} />
             </colgroup>
             <thead>
@@ -246,11 +263,9 @@ export const SubsubsectionTable = ({
                 <SortableTableHeader column="slug" {...headerProps}>
                   Maßnahmen
                 </SortableTableHeader>
-                {!compact && (
-                  <th scope="col" className={twJoin(tableHeadCellClassName, tiers?.from576.cell)}>
-                    <span className="sr-only">Geometrietyp</span>
-                  </th>
-                )}
+                <th scope="col" className={twJoin(tableHeadCellClassName, tiers?.from576.cell)}>
+                  <span className="sr-only">Geometrietyp</span>
+                </th>
                 {showProject && (
                   <SortableTableHeader
                     column="project"
@@ -260,14 +275,17 @@ export const SubsubsectionTable = ({
                     Projekt
                   </SortableTableHeader>
                 )}
-                {!compact && (
-                  <SortableTableHeader column="updatedAt" {...headerProps}>
-                    Zuletzt bearbeitet
-                  </SortableTableHeader>
-                )}
+                <SortableTableHeader column="updatedAt" {...headerProps}>
+                  Zuletzt bearbeitet
+                </SortableTableHeader>
                 <SortableTableHeader column="title" {...headerProps}>
                   Titel
                 </SortableTableHeader>
+                {showOpenTasks && (
+                  <th scope="col" className={twJoin(tableHeadCellClassName, tiers?.from1024.cell)}>
+                    Aufgaben
+                  </th>
+                )}
                 <th scope="col" className={twJoin(tableHeadCellClassName, tiers?.from576.cell)}>
                   <span className="sr-only">Protokolle und Dokumente</span>
                 </th>
@@ -308,7 +326,10 @@ export const SubsubsectionTable = ({
                             Planungsabschnitt öffnen
                           </Link>
                         </td>
-                        <td colSpan={2} className={twJoin(tableCellClassName, "text-right")}>
+                        <td
+                          colSpan={showOpenTasks ? 3 : 2}
+                          className={twJoin(tableCellClassName, "text-right")}
+                        >
                           <button
                             type="button"
                             aria-expanded={!isCollapsed}

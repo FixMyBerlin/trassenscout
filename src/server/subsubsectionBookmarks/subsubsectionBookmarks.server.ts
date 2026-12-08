@@ -1,5 +1,9 @@
 import type { z } from "zod"
-import { MembershipRoleEnum, UserRoleEnum } from "@/src/prisma/generated/browser"
+import {
+  MembershipRoleEnum,
+  ProjectRecordEditingState,
+  UserRoleEnum,
+} from "@/src/prisma/generated/browser"
 import { endpointAuth } from "@/src/server/auth/endpointAuth.server"
 import { viewerRoles } from "@/src/server/authorization/constants"
 import { readableProjectWhere } from "@/src/server/authorization/readableProjectWhere.server"
@@ -9,6 +13,7 @@ import {
   loadUserRedactionContexts,
   serializeProjectUser,
 } from "@/src/server/memberships/redactFormerProjectMemberUser.server"
+import { projectRecordTaskWhere } from "@/src/server/projectRecords/projectRecordVisibility.server"
 import {
   countVisibleProjectRecordsBySubsubsection,
   mapSubsubsectionListRows,
@@ -20,6 +25,15 @@ import type {
   GetSubsubsectionBookmarkSchema,
   SetSubsubsectionBookmarkSchema,
 } from "./subsubsectionBookmarks.inputSchemas"
+
+function myBookmarksWhere(userId: number, role: string, projectSlug: string | undefined) {
+  return {
+    bookmarks: { some: { userId } },
+    subsection: {
+      project: { ...readableProjectWhere(userId, role, projectSlug), bookmarksEnabled: true },
+    },
+  }
+}
 
 /**
  * Across all projects the user may read, newest activity first.
@@ -34,15 +48,7 @@ export async function getMyBookmarkedSubsubsections(
   const isAdmin = session.role === UserRoleEnum.ADMIN
 
   const subsubsections = await db.subsubsection.findMany({
-    where: {
-      bookmarks: { some: { userId } },
-      subsection: {
-        project: {
-          ...readableProjectWhere(userId, session.role, input.projectSlug),
-          bookmarksEnabled: true,
-        },
-      },
-    },
+    where: myBookmarksWhere(userId, session.role, input.projectSlug),
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     ...(input.limit ? { take: input.limit } : {}),
     include: {
@@ -69,19 +75,22 @@ export async function getMyBookmarkedSubsubsections(
     subsubsections.map(({ subsection }) => [subsection.project.id, subsection.project]),
   )
   const projectIds = [...projects.keys()]
-  const [redactionContexts, projectRecordCounts] = await Promise.all([
+  const subsubsectionIds = subsubsections.map(({ id }) => id)
+  const scopes = [...projects.values()].map((project) => ({
+    projectId: project.id,
+    aiEnabled: project.aiEnabled,
+    // Global admins may edit everywhere; members see what their own role allows.
+    membershipRole: isAdmin ? null : (project.memberships[0]?.role ?? MembershipRoleEnum.VIEWER),
+  }))
+  const [redactionContexts, projectRecordCounts, openTaskCounts] = await Promise.all([
     loadUserRedactionContexts(projectIds, session.role, userId),
-    countVisibleProjectRecordsBySubsubsection(
-      subsubsections.map(({ id }) => id),
-      [...projects.values()].map((project) => ({
-        projectId: project.id,
-        aiEnabled: project.aiEnabled,
-        // Global admins may edit everywhere; members see what their own role allows.
-        membershipRole: isAdmin
-          ? null
-          : (project.memberships[0]?.role ?? MembershipRoleEnum.VIEWER),
-      })),
-    ),
+    countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes),
+    // Aufgaben as in the dashboard tab: assigned to me and still open.
+    countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes, {
+      ...projectRecordTaskWhere,
+      assignedToId: userId,
+      editingState: ProjectRecordEditingState.PENDING,
+    }),
   ])
 
   const rows = mapSubsubsectionListRows(subsubsections, {
@@ -95,6 +104,7 @@ export async function getMyBookmarkedSubsubsections(
     const { id, slug, project } = subsection
     return {
       ...row,
+      openTaskCount: openTaskCounts.get(row.id) ?? 0,
       subsection: { id, slug },
       project: { slug: project.slug },
       updatedBy: serializeProjectUser(
@@ -102,6 +112,14 @@ export async function getMyBookmarkedSubsubsections(
         getUserRedactionContext(redactionContexts, project.id),
       ),
     }
+  })
+}
+
+/** In every project: keeps the dashboard column while the selected project has none. */
+export async function countMyBookmarkedSubsubsections(headers: Headers) {
+  const session = await endpointAuth.session(headers)
+  return db.subsubsection.count({
+    where: myBookmarksWhere(Number(session.userId), session.role, undefined),
   })
 }
 

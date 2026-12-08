@@ -230,6 +230,7 @@ export type ProjectRecordVisibilityScope = {
 export async function countVisibleProjectRecordsBySubsubsection(
   subsubsectionIds: number[],
   scopes: ProjectRecordVisibilityScope[],
+  where?: Prisma.ProjectRecordWhereInput,
 ) {
   const counts = new Map<number, number>()
   if (subsubsectionIds.length === 0 || scopes.length === 0) return counts
@@ -247,6 +248,7 @@ export async function countVisibleProjectRecordsBySubsubsection(
             { subsubsections: { some: { id: { in: subsubsectionIds } } } },
           ],
         },
+        ...(where ? [where] : []),
       ],
     },
     select: {

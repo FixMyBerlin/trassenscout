@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import type { z } from "zod"
 import {
+  countMyBookmarkedSubsubsectionsFn,
   getMyBookmarkedSubsubsectionsFn,
   getSubsubsectionBookmarkFn,
 } from "./subsubsectionBookmarks.functions"
@@ -23,6 +24,13 @@ export function myBookmarkedSubsubsectionsQueryOptions(
       input.limit ?? null,
     ],
     queryFn: () => getMyBookmarkedSubsubsectionsFn({ data: input }),
+  })
+}
+
+export function myBookmarkedSubsubsectionsCountQueryOptions() {
+  return queryOptions({
+    queryKey: [...subsubsectionBookmarksQueryKey, "mineCount"],
+    queryFn: () => countMyBookmarkedSubsubsectionsFn(),
   })
 }
 
