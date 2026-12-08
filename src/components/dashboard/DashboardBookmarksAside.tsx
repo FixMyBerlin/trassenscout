@@ -17,7 +17,7 @@ import { OpenTaskCount } from "@/src/components/dashboard/OpenTaskCount"
 
 type Props = {
   /** Empty only while a project is selected: the column needs a bookmark somewhere. */
-  rows: (SubsubsectionTableRow & { openTaskCount: number })[]
+  rows: SubsubsectionTableRow[]
   showProject: boolean
 }
 
@@ -60,7 +60,7 @@ export const DashboardBookmarksAside = ({ rows, showProject }: Props) => {
                       subsectionSlug: row.subsection.slug,
                       subsubsectionSlug: row.slug,
                     }}
-                    classNameOverwrites="col-span-full grid grid-cols-subgrid items-center px-4 py-3 text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
+                    classNameOverwrites="col-span-full grid grid-cols-subgrid items-start px-4 py-3 text-gray-900 hover:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
                   >
                     <SubsubsectionIcon slug={row.slug} />
                     <div className="min-w-0">

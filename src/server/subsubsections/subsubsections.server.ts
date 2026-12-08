@@ -14,7 +14,10 @@ import {
   serializeProjectUser,
   type UserRedactionContext,
 } from "@/src/server/memberships/redactFormerProjectMemberUser.server"
-import { projectRecordListVisibilityWhere } from "@/src/server/projectRecords/projectRecordVisibility.server"
+import {
+  myOpenTaskWhere,
+  projectRecordListVisibilityWhere,
+} from "@/src/server/projectRecords/projectRecordVisibility.server"
 import { addSubsubsectionBookmarks } from "@/src/server/subsubsectionBookmarks/recordSubsubsectionActivity.server"
 import { connectIds, idsFromFormValue, setIds } from "@/src/shared/prisma/connectIds"
 import {
@@ -68,6 +71,8 @@ export type SubsubsectionListRow = SubsubsectionListRowBase & {
   uploadCount: number
   /** Protokolle the current user sees in the Maßnahme's Protokoll list. */
   projectRecordCount: number
+  /** The current user's open Aufgaben there, as in the dashboard Aufgaben tab. */
+  openTaskCount: number
 }
 
 const subsubsectionDetailInclude = {
@@ -281,9 +286,11 @@ export function mapSubsubsectionListRows<Row extends SubsubsectionListQueryRow>(
   {
     redactionContextFor,
     projectRecordCounts,
+    openTaskCounts,
   }: {
     redactionContextFor: (row: Row) => UserRedactionContext
     projectRecordCounts: Map<number, number>
+    openTaskCounts: Map<number, number>
   },
 ): SubsubsectionListRow[] {
   return rows.map((row) => {
@@ -297,6 +304,7 @@ export function mapSubsubsectionListRows<Row extends SubsubsectionListQueryRow>(
       managerId: formerMemberFk(row.managerId, redactionContext),
       uploadCount: _count.uploads,
       projectRecordCount: projectRecordCounts.get(row.id) ?? 0,
+      openTaskCount: openTaskCounts.get(row.id) ?? 0,
     }
   })
 }
@@ -324,14 +332,21 @@ export async function getSubsubsections(
     loadUserRedactionContext(projectId, session.role, Number(session.userId)),
     db.project.findUnique({ where: { id: projectId }, select: { aiEnabled: true } }),
   ])
-  const projectRecordCounts = await countVisibleProjectRecordsBySubsubsection(
-    subsubsections.map(({ id }) => id),
-    [{ projectId, aiEnabled: project?.aiEnabled ?? false, membershipRole }],
-  )
+  const subsubsectionIds = subsubsections.map(({ id }) => id)
+  const scopes = [{ projectId, aiEnabled: project?.aiEnabled ?? false, membershipRole }]
+  const [projectRecordCounts, openTaskCounts] = await Promise.all([
+    countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes),
+    countVisibleProjectRecordsBySubsubsection(
+      subsubsectionIds,
+      scopes,
+      myOpenTaskWhere(Number(session.userId)),
+    ),
+  ])
 
   return mapSubsubsectionListRows(subsubsections, {
     redactionContextFor: () => redactionContext,
     projectRecordCounts,
+    openTaskCounts,
   })
 }
 

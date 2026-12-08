@@ -51,15 +51,12 @@ export type SubsubsectionTableRow = SubsubsectionListRow & {
   project: { slug: string }
   /** Only the "Meine Maßnahmen" list sends who last edited the Maßnahme. */
   updatedBy?: ProjectUserDto | null
-  /** Only the "Meine Maßnahmen" list counts my open Aufgaben. */
-  openTaskCount?: number
 }
 
 type Props = {
   /** Rendered in the given order unless `sort` is set. */
   rows: SubsubsectionTableRow[]
   showProject?: boolean
-  showOpenTasks?: boolean
   darkTitles?: boolean
   /**
    * When false, table is readable only (map-mode screen-reader list): no row navigation,
@@ -90,7 +87,6 @@ function groupBySubsectionSlug(rows: SubsubsectionTableRow[]) {
 export const SubsubsectionTable = ({
   rows,
   showProject = false,
-  showOpenTasks = false,
   darkTitles = false,
   interactive = true,
   searchterm,
@@ -108,8 +104,9 @@ export const SubsubsectionTable = ({
   const currentSubsubsectionSlug = useTryRouteParam("subsubsectionSlug")
   // Full Titel while searching, so a match late in a long Titel stays visible
   const clampTitle = !normalizeSearchterm(searchterm ?? "")
-  // The grouped search and the screen-reader copy keep every column
+  // The grouped search keeps every column but Aufgaben; the screen-reader copy keeps all
   const tiers = subsectionGroups || !interactive ? undefined : tableColumnTiers
+  const openTasksTier = interactive ? tableColumnTiers.from1024 : undefined
 
   const renderRow = (row: SubsubsectionTableRow) => {
     const snippet = hiddenMatchSnippet(row, searchterm ?? "")
@@ -209,17 +206,11 @@ export const SubsubsectionTable = ({
             </div>
           ) : null}
         </td>
-        {showOpenTasks && (
-          <td
-            className={twJoin(
-              tableCellClassName,
-              "align-top whitespace-nowrap",
-              tiers?.from1024.cell,
-            )}
-          >
-            <OpenTaskCount count={row.openTaskCount ?? 0} />
-          </td>
-        )}
+        <td
+          className={twJoin(tableCellClassName, "align-top whitespace-nowrap", openTasksTier?.cell)}
+        >
+          <OpenTaskCount count={row.openTaskCount} />
+        </td>
         <td className={twJoin(tableCellClassName, "pl-0 align-top", tiers?.from576.cell)}>
           <div className="flex flex-col items-end justify-end gap-1 text-xs tabular-nums @4xl:flex-row @4xl:items-center @4xl:gap-3">
             <span className="flex items-center gap-1">
@@ -251,11 +242,7 @@ export const SubsubsectionTable = ({
               )}
               <col className={subsubsectionTableColWidths.lastActivity} />
               <col />
-              {showOpenTasks && (
-                <col
-                  className={twJoin(subsubsectionTableColWidths.openTasks, tiers?.from1024.col)}
-                />
-              )}
+              <col className={twJoin(subsubsectionTableColWidths.openTasks, openTasksTier?.col)} />
               <col className={twJoin(subsubsectionTableColWidths.counts, tiers?.from576.col)} />
             </colgroup>
             <thead>
@@ -281,11 +268,9 @@ export const SubsubsectionTable = ({
                 <SortableTableHeader column="title" {...headerProps}>
                   Titel
                 </SortableTableHeader>
-                {showOpenTasks && (
-                  <th scope="col" className={twJoin(tableHeadCellClassName, tiers?.from1024.cell)}>
-                    Aufgaben
-                  </th>
-                )}
+                <th scope="col" className={twJoin(tableHeadCellClassName, openTasksTier?.cell)}>
+                  <span className="sr-only">Aufgaben</span>
+                </th>
                 <th scope="col" className={twJoin(tableHeadCellClassName, tiers?.from576.cell)}>
                   <span className="sr-only">Protokolle und Dokumente</span>
                 </th>
@@ -326,10 +311,7 @@ export const SubsubsectionTable = ({
                             Planungsabschnitt öffnen
                           </Link>
                         </td>
-                        <td
-                          colSpan={showOpenTasks ? 3 : 2}
-                          className={twJoin(tableCellClassName, "text-right")}
-                        >
+                        <td colSpan={3} className={twJoin(tableCellClassName, "text-right")}>
                           <button
                             type="button"
                             aria-expanded={!isCollapsed}

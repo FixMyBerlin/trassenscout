@@ -81,7 +81,6 @@ export function PageDashboardBookmarks() {
         <SubsubsectionTable
           rows={rows}
           showProject={showProject}
-          showOpenTasks
           darkTitles
           sort={subsubsectionSort.sort}
           onSortClick={subsubsectionSort.toggleSort}

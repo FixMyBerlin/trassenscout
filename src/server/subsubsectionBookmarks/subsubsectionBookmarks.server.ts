@@ -1,9 +1,5 @@
 import type { z } from "zod"
-import {
-  MembershipRoleEnum,
-  ProjectRecordEditingState,
-  UserRoleEnum,
-} from "@/src/prisma/generated/browser"
+import { MembershipRoleEnum, UserRoleEnum } from "@/src/prisma/generated/browser"
 import { endpointAuth } from "@/src/server/auth/endpointAuth.server"
 import { viewerRoles } from "@/src/server/authorization/constants"
 import { readableProjectWhere } from "@/src/server/authorization/readableProjectWhere.server"
@@ -13,7 +9,7 @@ import {
   loadUserRedactionContexts,
   serializeProjectUser,
 } from "@/src/server/memberships/redactFormerProjectMemberUser.server"
-import { projectRecordTaskWhere } from "@/src/server/projectRecords/projectRecordVisibility.server"
+import { myOpenTaskWhere } from "@/src/server/projectRecords/projectRecordVisibility.server"
 import {
   countVisibleProjectRecordsBySubsubsection,
   mapSubsubsectionListRows,
@@ -85,18 +81,14 @@ export async function getMyBookmarkedSubsubsections(
   const [redactionContexts, projectRecordCounts, openTaskCounts] = await Promise.all([
     loadUserRedactionContexts(projectIds, session.role, userId),
     countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes),
-    // Aufgaben as in the dashboard tab: assigned to me and still open.
-    countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes, {
-      ...projectRecordTaskWhere,
-      assignedToId: userId,
-      editingState: ProjectRecordEditingState.PENDING,
-    }),
+    countVisibleProjectRecordsBySubsubsection(subsubsectionIds, scopes, myOpenTaskWhere(userId)),
   ])
 
   const rows = mapSubsubsectionListRows(subsubsections, {
     redactionContextFor: (row) =>
       getUserRedactionContext(redactionContexts, row.subsection.project.id),
     projectRecordCounts,
+    openTaskCounts,
   })
 
   return rows.map((row, index) => {
@@ -104,7 +96,6 @@ export async function getMyBookmarkedSubsubsections(
     const { id, slug, project } = subsection
     return {
       ...row,
-      openTaskCount: openTaskCounts.get(row.id) ?? 0,
       subsection: { id, slug },
       project: { slug: project.slug },
       updatedBy: serializeProjectUser(
