@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js"
+import { McpServer } from "@modelcontextprotocol/server"
 import { z } from "zod"
 import { SurveyResponseSourceEnum, TagColorEnum } from "@/src/prisma/generated/client"
 import type { AdminApiAuth } from "@/src/server/api/admin/guardAdminApi.server"
@@ -18,7 +18,7 @@ import {
   MCP_LIST_DEFAULT_LIMIT,
   MCP_LIST_MAX_LIMIT,
 } from "@/src/server/mcp/mcpListLimit.const"
-import { mcpToolOk, runMcpTool } from "@/src/server/mcp/mcpToolHelpers"
+import { mcpToolOk } from "@/src/server/mcp/mcpToolHelpers"
 import {
   createProjectRecordForMcp,
   deleteProjectRecordForMcp,
@@ -156,11 +156,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Response includes limit, returned, truncated. Per project: slug, subTitle, shortTitle " +
         "(uppercase slug), url, paCount (Planungsabschnitte), subsubsectionCount (Maßnahmen), mcpMode (DISABLED|DRAFT|DIRECT, effective), mcpDirectUntil. " +
         "Includes disabled projects so you can see the slug; only use slugs with mcpMode DRAFT or DIRECT for other project tools.",
-      inputSchema: {
+      inputSchema: z.object({
         limit: mcpListLimitSchema,
-      },
+      }),
     },
-    ({ limit }) => runMcpTool(() => listProjectsForMcp(origin, limit)),
+    async ({ limit }) => mcpToolOk(await listProjectsForMcp(origin, limit)),
   )
 
   server.registerTool(
@@ -173,11 +173,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "labelPos defaults to bottom and is not MCP-writable. order is assigned on apply. " +
         "Relations use slugs from this payload, not IDs. " +
         patchSemantics,
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
-      },
+      }),
     },
-    ({ projectSlug }) => runMcpTool(() => getSubsectionsSchemaForMcp(projectSlug)),
+    async ({ projectSlug }) => mcpToolOk(await getSubsectionsSchemaForMcp(projectSlug)),
   )
 
   server.registerTool(
@@ -187,13 +187,13 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         `List subsections (Planungsabschnitte) for a project (default limit ${MCP_LIST_DEFAULT_LIMIT}, ` +
         `max ${MCP_LIST_MAX_LIMIT}). Requires mcpMode DRAFT or DIRECT. Response includes limit, returned, truncated. ` +
         "Requires projectSlug. Per row: projectSlug, slug, description, url — no geometry.",
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
         limit: mcpListLimitSchema,
-      },
+      }),
     },
-    ({ projectSlug, limit }) =>
-      runMcpTool(() => listSubsectionsForMcp({ projectSlug, origin, limit })),
+    async ({ projectSlug, limit }) =>
+      mcpToolOk(await listSubsectionsForMcp({ projectSlug, origin, limit })),
   )
 
   server.registerTool(
@@ -208,11 +208,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Send geometry and field changes for one Planungsabschnitt in the same item: in DRAFT a later call replaces the whole draft patch. " +
         "Each item returns mode drafted or applied. " +
         patchSemantics,
-      inputSchema: subsectionMcpUpdateInputSchema.shape,
+      inputSchema: subsectionMcpUpdateInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        updateSubsectionForMcp({
+    async (input) =>
+      mcpToolOk(
+        await updateSubsectionForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -232,11 +232,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Geometry in changes[].proposed is { type, vertexCount, bbox }, not coordinates. " +
         "Simplify geometries over 1000 vertices; more than 5000 is rejected. Each item returns mode drafted or applied. " +
         patchSemantics,
-      inputSchema: subsectionMcpCreateInputSchema.shape,
+      inputSchema: subsectionMcpCreateInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        createSubsectionForMcp({
+    async (input) =>
+      mcpToolOk(
+        await createSubsectionForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -255,11 +255,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Lookups return { id, slug, title }. Fixed enum location returns { slug, title } (no id). " +
         "Does not include labelPos, managers, operators, tags, survey, acquisition, or subsubsectionSpecials. " +
         patchSemantics,
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
-      },
+      }),
     },
-    ({ projectSlug }) => runMcpTool(() => getSubsubsectionsSchemaForMcp(projectSlug)),
+    async ({ projectSlug }) => mcpToolOk(await getSubsubsectionsSchemaForMcp(projectSlug)),
   )
 
   server.registerTool(
@@ -277,7 +277,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Geometry is expensive: set includeGeometry only when the user explicitly asks for the geometry, never by default. " +
         "When truncated is true, call again with offset set to nextOffset to get the following rows. " +
         "Read only; MCP drafts are not applied.",
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
         subsectionSlug: z.string().optional().describe("Planungsabschnitt slug"),
         limit: mcpListLimitSchema,
@@ -294,11 +294,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
           .describe(
             `Add complete geometry; implies includeFields; max ${MCP_GEOMETRY_MAX_ITEMS} rows. Expensive: only when the user explicitly asks for geometry`,
           ),
-      },
+      }),
     },
-    ({ projectSlug, subsectionSlug, limit, offset, includeFields, includeGeometry }) =>
-      runMcpTool(() =>
-        listSubsubsectionsForMcp({
+    async ({ projectSlug, subsectionSlug, limit, offset, includeFields, includeGeometry }) =>
+      mcpToolOk(
+        await listSubsubsectionsForMcp({
           projectSlug,
           subsectionSlug,
           origin,
@@ -322,11 +322,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Send geometry and field changes for one Maßnahme in the same item: in DRAFT a later call replaces the whole draft patch. " +
         "Response lists url, mode, changes[].proposed, and overwrite warnings per item. " +
         patchSemantics,
-      inputSchema: subsubsectionMcpUpdateInputSchema.shape,
+      inputSchema: subsubsectionMcpUpdateInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        updateSubsubsectionForMcp({
+    async (input) =>
+      mcpToolOk(
+        await updateSubsubsectionForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -346,11 +346,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Geometry in changes[].proposed is { type, vertexCount, bbox }, not coordinates. " +
         "Simplify geometries over 1000 vertices; more than 5000 is rejected. Split large batches. Each item returns mode drafted or applied. " +
         patchSemantics,
-      inputSchema: subsubsectionMcpCreateInputSchema.shape,
+      inputSchema: subsubsectionMcpCreateInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        createSubsubsectionForMcp({
+    async (input) =>
+      mcpToolOk(
+        await createSubsubsectionForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -365,11 +365,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         `Delete subsections (Planungsabschnitte). Requires effective mcpMode DIRECT. Pass items (1–${MCP_LIST_MAX_LIMIT}). ` +
         "Without confirm, writes nothing and returns identity, url, and dependency counts. " +
         "With confirm true, deletes only when no Maßnahmen remain. Show the preview to the user before confirming.",
-      inputSchema: subsectionMcpDeleteInputSchema.shape,
+      inputSchema: subsectionMcpDeleteInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        deleteSubsectionForMcp({
+    async (input) =>
+      mcpToolOk(
+        await deleteSubsectionForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -384,11 +384,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         `Delete subsubsections (Maßnahmen). Requires effective mcpMode DIRECT. Pass items (1–${MCP_LIST_MAX_LIMIT}). ` +
         "Without confirm, writes nothing and returns identity, url, projectRecordCount, uploadCount, and acquisitionAreaCount. " +
         "With confirm true, deletes only when those counts are zero. Show the preview to the user before confirming.",
-      inputSchema: subsubsectionMcpDeleteInputSchema.shape,
+      inputSchema: subsubsectionMcpDeleteInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        deleteSubsubsectionForMcp({
+    async (input) =>
+      mcpToolOk(
+        await deleteSubsubsectionForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -406,11 +406,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "The Maßnahme itself stays. " +
         "Never call this on your own because subsubsections_delete refused a Maßnahme with acquisition areas. " +
         "Show the preview to the user and call with confirm true only after the user explicitly approved deleting these Grunderwerbsflächen.",
-      inputSchema: acquisitionAreaMcpDeleteInputSchema.shape,
+      inputSchema: acquisitionAreaMcpDeleteInputSchema,
     },
-    (input) =>
-      runMcpTool(() =>
-        deleteAcquisitionAreasForMcp({
+    async (input) =>
+      mcpToolOk(
+        await deleteAcquisitionAreasForMcp({
           ...input,
           origin,
           createdById: auth.createdById,
@@ -462,10 +462,10 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         description:
           `List ${config.label} rows (default ${MCP_LIST_DEFAULT_LIMIT}, max ${MCP_LIST_MAX_LIMIT}). Requires mcpMode DRAFT or DIRECT. ` +
           `Returns slug, title, url${config.hasStyle ? ", style" : ""}.`,
-        inputSchema: { projectSlug: z.string(), limit: mcpListLimitSchema },
+        inputSchema: z.object({ projectSlug: z.string(), limit: mcpListLimitSchema }),
       },
-      ({ projectSlug, limit }) =>
-        runMcpTool(() => listCatalogForMcp(config, { projectSlug, origin, limit })),
+      async ({ projectSlug, limit }) =>
+        mcpToolOk(await listCatalogForMcp(config, { projectSlug, origin, limit })),
     )
     server.registerTool(
       `${prefix}_create`,
@@ -474,11 +474,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
           `Create ${config.label} rows. Requires effective mcpMode DIRECT. items 1–${MCP_LIST_MAX_LIMIT}: projectSlug, slug, title` +
           `${config.hasStyle ? ", style (REGULAR|GREEN)" : ""}. Existing slug is rejected. Writes the live row. ` +
           patchSemantics,
-        inputSchema: catalogCreateSchema.shape,
+        inputSchema: catalogCreateSchema,
       },
-      (input) =>
-        runMcpTool(() =>
-          createCatalogForMcp(config, { ...input, origin, createdById: auth.createdById }),
+      async (input) =>
+        mcpToolOk(
+          await createCatalogForMcp(config, { ...input, origin, createdById: auth.createdById }),
         ),
     )
     server.registerTool(
@@ -487,22 +487,22 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         description:
           `Update one ${config.label}. Requires effective mcpMode DIRECT. projectSlug, slug, patch. Unknown slug is an error. ` +
           patchSemantics,
-        inputSchema: catalogUpdateSchema.shape,
+        inputSchema: catalogUpdateSchema,
       },
-      (input) =>
-        runMcpTool(() =>
-          updateCatalogForMcp(config, { ...input, origin, createdById: auth.createdById }),
+      async (input) =>
+        mcpToolOk(
+          await updateCatalogForMcp(config, { ...input, origin, createdById: auth.createdById }),
         ),
     )
     server.registerTool(
       `${prefix}_delete`,
       {
         description: `Delete ${config.label} rows. DIRECT only. Without confirm, preview and write nothing. With confirm, refuse when a Planungsabschnitt or Maßnahme still references the row.`,
-        inputSchema: catalogDeleteSchema.shape,
+        inputSchema: catalogDeleteSchema,
       },
-      (input) =>
-        runMcpTool(() =>
-          deleteCatalogForMcp(config, { ...input, origin, createdById: auth.createdById }),
+      async (input) =>
+        mcpToolOk(
+          await deleteCatalogForMcp(config, { ...input, origin, createdById: auth.createdById }),
         ),
     )
   }
@@ -513,9 +513,10 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
       description:
         `List the tags of a project (default ${MCP_LIST_DEFAULT_LIMIT}, max ${MCP_LIST_MAX_LIMIT}). Requires mcpMode DRAFT or DIRECT. ` +
         "Returns title, color, description, archived, url.",
-      inputSchema: { projectSlug: z.string(), limit: mcpListLimitSchema },
+      inputSchema: z.object({ projectSlug: z.string(), limit: mcpListLimitSchema }),
     },
-    ({ projectSlug, limit }) => runMcpTool(() => listTagsForMcp({ projectSlug, origin, limit })),
+    async ({ projectSlug, limit }) =>
+      mcpToolOk(await listTagsForMcp({ projectSlug, origin, limit })),
   )
 
   server.registerTool(
@@ -525,7 +526,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         `Create tags. Requires effective mcpMode DIRECT in each project. items 1–${MCP_LIST_MAX_LIMIT}: projectSlug, title, optional color, optional description. ` +
         "Repeat an item per project to give several projects the same tags. " +
         "An existing title (any case) is left unchanged (outcome unchanged); an archived one is restored (outcome restored). Writes the live row.",
-      inputSchema: {
+      inputSchema: z.object({
         items: z
           .array(
             z.object({
@@ -537,9 +538,9 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
           )
           .min(1)
           .max(MCP_LIST_MAX_LIMIT),
-      },
+      }),
     },
-    (input) => runMcpTool(() => createTagsForMcp({ ...input, origin })),
+    async (input) => mcpToolOk(await createTagsForMcp({ ...input, origin })),
   )
 
   server.registerTool(
@@ -550,7 +551,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         'patch: title (rename), color, description; clear: ["description"] empties the description. Omit a key to leave it unchanged; empty strings are rejected. ' +
         "Repeat an item per project to rename or recolor the same tag everywhere. A new title that another tag of the project already has is rejected; tags are not merged. " +
         "Each item returns outcome updated or unchanged. Writes the live row.",
-      inputSchema: {
+      inputSchema: z.object({
         items: z
           .array(
             z.object({
@@ -571,9 +572,9 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
           )
           .min(1)
           .max(MCP_LIST_MAX_LIMIT),
-      },
+      }),
     },
-    (input) => runMcpTool(() => updateTagsForMcp({ ...input, origin })),
+    async (input) => mcpToolOk(await updateTagsForMcp({ ...input, origin })),
   )
 
   server.registerTool(
@@ -582,10 +583,10 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
       description:
         `List Protokolleinträge (default ${MCP_LIST_DEFAULT_LIMIT}, max ${MCP_LIST_MAX_LIMIT}). Requires mcpMode DRAFT or DIRECT. ` +
         "Returns id, title, editingState, linked Maßnahme slugs, url.",
-      inputSchema: { projectSlug: z.string(), limit: mcpListLimitSchema },
+      inputSchema: z.object({ projectSlug: z.string(), limit: mcpListLimitSchema }),
     },
-    ({ projectSlug, limit }) =>
-      runMcpTool(() => listProjectRecordsForMcp({ projectSlug, origin, limit })),
+    async ({ projectSlug, limit }) =>
+      mcpToolOk(await listProjectRecordsForMcp({ projectSlug, origin, limit })),
   )
 
   server.registerTool(
@@ -597,7 +598,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Optional assignedTo: a display name or numeric user id the user already named. Optional tags: titles; a non-empty array replaces the set. " +
         "No user directory; tags must already exist in the project (tags_list). Omit a key to leave it unchanged. null and empty string do not clear. An empty tags array is rejected. " +
         "Optional ref: DRAFT repeats with the same ref upsert; without ref each call is a new draft. DIRECT inserts one ProjectRecord and does not persist ref.",
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
         title: z.string(),
         editingState: z
@@ -612,11 +613,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         assignedTo: z.string().nullish(),
         tags: z.array(z.string()).nullish(),
         ref: z.string().nullish(),
-      },
+      }),
     },
-    (input) =>
-      runMcpTool(() =>
-        createProjectRecordForMcp({ ...input, origin, createdById: auth.createdById }),
+    async (input) =>
+      mcpToolOk(
+        await createProjectRecordForMcp({ ...input, origin, createdById: auth.createdById }),
       ),
   )
 
@@ -629,7 +630,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "assignedTo is a display name or numeric user id the user already named. tags titles replace the whole set; an empty array is rejected. " +
         "No user directory; tags must already exist in the project (tags_list). " +
         patchSemantics,
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
         id: z.number().int(),
         patch: z.object({
@@ -641,11 +642,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
           assignedTo: z.string().nullish(),
           tags: z.array(z.string()).nullish(),
         }),
-      },
+      }),
     },
-    (input) =>
-      runMcpTool(() =>
-        updateProjectRecordForMcp({ ...input, origin, createdById: auth.createdById }),
+    async (input) =>
+      mcpToolOk(
+        await updateProjectRecordForMcp({ ...input, origin, createdById: auth.createdById }),
       ),
   )
 
@@ -653,17 +654,17 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
     "project_records_delete",
     {
       description: `Delete Protokolleinträge. DIRECT only. Without confirm, preview and write nothing. With confirm, refuse while comments or uploads are attached.`,
-      inputSchema: {
+      inputSchema: z.object({
         items: z
           .array(z.object({ projectSlug: z.string(), id: z.number().int() }))
           .min(1)
           .max(MCP_LIST_MAX_LIMIT),
         confirm: z.boolean().optional(),
-      },
+      }),
     },
-    (input) =>
-      runMcpTool(() =>
-        deleteProjectRecordForMcp({ ...input, origin, createdById: auth.createdById }),
+    async (input) =>
+      mcpToolOk(
+        await deleteProjectRecordForMcp({ ...input, origin, createdById: auth.createdById }),
       ),
   )
 
@@ -673,9 +674,9 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
       description:
         "List the Beteiligungen (surveys) of a project. Requires mcpMode DRAFT or DIRECT. " +
         "Returns slug, title, active, startDate, endDate, responseCount (Eingaben), statuses (value, label), url.",
-      inputSchema: { projectSlug: z.string() },
+      inputSchema: z.object({ projectSlug: z.string() }),
     },
-    ({ projectSlug }) => runMcpTool(() => listSurveysForMcp({ projectSlug, origin })),
+    async ({ projectSlug }) => mcpToolOk(await listSurveysForMcp({ projectSlug, origin })),
   )
 
   server.registerTool(
@@ -687,7 +688,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Returns id, surveySlug, createdAt, status, statusLabel, source, operator, tags, note, commentCount, uploadCount, url. " +
         "includeAnswers adds answers (part, question, answer), comments (author, createdAt, body), and uploads (id, title). " +
         "Contact data (name, phone, email) is left out of answers; the url opens the full Eingabe in the app.",
-      inputSchema: {
+      inputSchema: z.object({
         projectSlug: z.string(),
         surveySlug: z.string().nullish(),
         status: z.string().nullish(),
@@ -695,11 +696,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         beforeId: z.number().int().nullish(),
         includeAnswers: z.boolean().optional(),
         limit: mcpListLimitSchema,
-      },
+      }),
     },
-    (input) =>
-      runMcpTool(() =>
-        listSurveyResponsesForMcp({ ...input, origin, viewerUserId: auth.createdById }),
+    async (input) =>
+      mcpToolOk(
+        await listSurveyResponsesForMcp({ ...input, origin, viewerUserId: auth.createdById }),
       ),
   )
 
@@ -712,9 +713,9 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "answerType is text, number, boolean, option (one key), options (array of keys), latLng ({ lat, lng }), or geometry (JSON string of the [lng, lat] coordinates of the chosen line). " +
         "dependsOn names the question that decides whether this one applies. contact marks name, phone, and email questions: optional here, and survey_responses_list never returns them. " +
         "Uploads and the Vorgangs-ID are not listed: MCP does not write them.",
-      inputSchema: { projectSlug: z.string(), surveySlug: z.string() },
+      inputSchema: z.object({ projectSlug: z.string(), surveySlug: z.string() }),
     },
-    (input) => runMcpTool(() => getSurveyResponsesSchemaForMcp(input)),
+    async (input) => mcpToolOk(await getSurveyResponsesSchemaForMcp(input)),
   )
 
   server.registerTool(
@@ -724,7 +725,7 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         `Create Eingaben. DIRECT only. items 1–${MCP_LIST_MAX_LIMIT}, one per Eingabe: projectSlug, surveySlug, part2 (the Eingabe), optional part1 and part3 when the Beteiligung has them, optional status (default the first of surveys_list statuses), optional source (FORM, EMAIL, LETTER; default FORM). ` +
         "Each part maps question names from survey_responses_schema to answers; options take the option key. Omitted questions get the form default; the same checks as the public form apply, except that contact answers are optional. An item with any error is not written. " +
         "The Eingabe is submitted right away, gets its Vorgangs-ID where the form assigns one, and sends no emails. Test Eingaben: start feedbackText with Test so the test cleanup in the app finds them.",
-      inputSchema: {
+      inputSchema: z.object({
         items: z
           .array(
             z.object({
@@ -739,11 +740,11 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
           )
           .min(1)
           .max(MCP_LIST_MAX_LIMIT),
-      },
+      }),
     },
-    (input) =>
-      runMcpTool(() =>
-        createSurveyResponsesForMcp({ ...input, origin, createdById: auth.createdById }),
+    async (input) =>
+      mcpToolOk(
+        await createSurveyResponsesForMcp({ ...input, origin, createdById: auth.createdById }),
       ),
   )
 
@@ -754,17 +755,17 @@ export function buildMcpServer({ auth, request }: { auth: AdminApiAuth; request:
         "Delete Eingaben. DIRECT only; a confirmed delete is final. Without confirm, preview and write nothing. " +
         "With confirm, delete each Eingabe with its comments and uploadsDeleted; uploadsKept are used elsewhere and stay. An Eingabe linked to a Maßnahme is refused.",
       annotations: { destructiveHint: true },
-      inputSchema: {
+      inputSchema: z.object({
         items: z
           .array(z.object({ projectSlug: z.string(), id: z.number().int() }))
           .min(1)
           .max(MCP_LIST_MAX_LIMIT),
         confirm: z.boolean().optional(),
-      },
+      }),
     },
-    (input) =>
-      runMcpTool(() =>
-        deleteSurveyResponsesForMcp({ ...input, origin, createdById: auth.createdById }),
+    async (input) =>
+      mcpToolOk(
+        await deleteSurveyResponsesForMcp({ ...input, origin, createdById: auth.createdById }),
       ),
   )
 

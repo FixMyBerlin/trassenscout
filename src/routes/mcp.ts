@@ -1,4 +1,4 @@
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js"
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server"
 import { createFileRoute } from "@tanstack/react-router"
 import { guardAdminApi } from "@/src/server/api/admin/guardAdminApi.server"
 import { endpointAuth } from "@/src/server/auth/endpointAuth.server"
